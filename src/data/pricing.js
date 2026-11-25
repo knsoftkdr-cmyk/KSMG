@@ -3,7 +3,7 @@ export const DEFAULT_RATES = {
   base: {
     Shirt: 450, Trousers: 550, Apron: 300, Skirt: 400, Pinafore: 450, Blazer: 1500,
     'Scrub top': 400, 'Lab coat': 650, 'Chef coat': 700, 'Salon wear': 500,
-    Coverall: 900, 'Hi-vis jacket': 800, Gown: 600,
+        Coverall: 900, 'Hi-vis jacket': 800, Gown: 600, Tie: 250,
   },
   fabric: { Cotton: 1.1, 'Poly-cotton blend': 1, Polyester: 0.95, 'To be advised by sales team': 1 },
   decoration: { None: 0, Embroidery: 60, 'Screen print': 30, 'Heat transfer': 40 },
@@ -14,7 +14,7 @@ export const DEFAULT_RATES = {
 let RATES = DEFAULT_RATES;
 export const getRates = () => RATES;
 export function setRates(r) {
-  if (r && r.base) RATES = { ...DEFAULT_RATES, ...r };
+    if (r && r.base) RATES = { ...DEFAULT_RATES, ...r, base: { ...DEFAULT_RATES.base, ...r.base } };
 }
 
 export function estimate({ garment, fabric, decoration, pattern, total }) {
