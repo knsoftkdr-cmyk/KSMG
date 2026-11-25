@@ -1400,3 +1400,14 @@ html, body { max-width: 100%; overflow-x: clip; }
   .ds-toolbar .ds-badge{display:none}
   .g3d-views button{padding:6px 12px}
 }
+
+.admin-menu { position: relative; }
+.admin-menu summary { cursor: pointer; list-style: none; font: inherit; padding: 4px 0; }
+.admin-menu summary::-webkit-details-marker { display: none; }
+.admin-menu summary::after { content: " ▾"; }
+.admin-links { display: grid; gap: 6px; padding: 6px 0 6px 12px; }
+@media (min-width: 900px) {
+  .admin-links { position: absolute; top: 100%; right: 0; min-width: 190px; padding: 10px 14px; background: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); z-index: 20; }
+}
+
+.credits-page { padding-top: 32px; }

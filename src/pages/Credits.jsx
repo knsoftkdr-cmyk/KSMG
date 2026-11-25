@@ -16,7 +16,7 @@ const MODELS = [
 export default function Credits() {
   usePageMeta('Credits', '3D model credits for the KSMG Custom Design Studio.');
   return (
-    <section className="ds">
+    <section className="ds credits-page">
       <div className="ds-head">
         <h1>Credits</h1>
         <p className="ds-note">

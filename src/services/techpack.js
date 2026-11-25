@@ -136,6 +136,16 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     fabricRows.forEach(([k, v]) => row(k, String(v).slice(0, 80)));
     line();
   }
+
+    const ms = opts.meas || e.meas || {};
+  const msRows = [['Chest', ms.chest], ['Waist', ms.waist], ['Hip', ms.hip], ['Shoulder', ms.shoulder], ['Sleeve', ms.sleeve], ['Length', ms.length]]
+    .filter(([, v]) => v && String(v).trim());
+  if (msRows.length) {
+    heading('Customer measurements (cm)');
+    msRows.forEach(([k, v]) => row(k, v));
+    line();
+  }
+
   const meas = [['Chest (inches)', spec.chest], ['Length (inches)', spec.length], ['Sleeve (inches)', spec.sleeve]].filter(r => r[1]);
   if (meas.length || spec.notes) {
     heading('Measurements and notes from the customer');
@@ -219,6 +229,20 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     doc.setFont('helvetica', 'bold'); doc.text(String(total), L + SIZES.length * colW, y); y += 10;
   }
   line();
+
+  // Bill of materials (indicative)
+  const mats = opts.mats;
+  if (mats) {
+    heading('Bill of materials (indicative, placeholder figures)');
+    row('Fabric', `about ${mats.fabricMetres} m (includes 8% wastage)`);
+    row('Buttons', mats.buttons);
+    row('Zips', mats.zips);
+    row('Labels', mats.labels);
+    row('Decoration', d.decoration && d.decoration !== 'None' ? `${d.decoration} on ${mats.pieces} pieces` : 'None');
+    row('Logo', (opts.logoUrl || e.logoUrl) ? `Yes, ${mats.pieces} pieces (artwork to be shared)` : 'None');
+    row('Packing', `${mats.pieces} polybags`);
+    line();
+  }
 
   // Notes box
   need(70);

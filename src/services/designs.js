@@ -47,3 +47,15 @@ export async function deleteDesign(id) {
   const { error } = await supabase.from('saved_designs').delete().eq('id', id);
   if (error) throw error;
 }
+
+export async function uploadLogo(blobUrl) {
+  const { data: u } = await supabase.auth.getUser();
+  const uid = u?.user?.id;
+  if (!uid) throw new Error('Not logged in');
+  const blob = await (await fetch(blobUrl)).blob();
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from('design-logos').upload(path, blob, { contentType: blob.type });
+  if (error) throw error;
+  return supabase.storage.from('design-logos').getPublicUrl(path).data.publicUrl;
+}

@@ -7,7 +7,12 @@ import { submitEnquiry } from '../services/enquiries.js';
 import { INDUSTRIES } from '../data/industries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { useAuth } from '../services/auth.jsx';
-import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions } from '../services/designs.js';
+import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions, uploadLogo } from '../services/designs.js';
+import Measurements from '../components/Measurements.jsx';
+import { validateDesign } from '../data/validate.js';
+import { suggestColours, nearestKey, averageColour } from '../data/colourSuggest.js';
+import { materialsFor } from '../data/materials.js';
+import { GARMENTS, FABRICS, DECORATIONS as DECORATION, SIZES, checkDesign } from '../data/designEngine.js';
 import { estimate, setRates } from '../data/pricing.js';
 import { getSetting } from '../services/settings.js';
 import { useFeatures } from '../services/features.js';
@@ -15,14 +20,11 @@ import GarmentArt from '../components/GarmentArt.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
-const GARMENTS = ['Pair', 'Apron', 'Skirt', 'Pinafore', 'Blazer', 'Scrub top', 'Lab coat', 'Chef coat', 'Salon wear', 'Coverall', 'Hi-vis jacket', 'Gown'];
-const FABRICS = ['Cotton', 'Poly-cotton blend', 'Polyester', 'To be advised by sales team'];
 const COLOURS = [
   ['Navy', '#0a1330'], ['White', '#ffffff'], ['Sky blue', '#7fb2e5'], ['Grey', '#8b8f98'],
   ['Maroon', '#7a1f2b'], ['Green', '#1f6b4a'], ['Black', '#1a1a1a'], ['Khaki', '#b8a77a'],
 ];
 
-const DECORATION = ['None', 'Embroidery', 'Screen print', 'Heat transfer'];
 const SHIRT_TEX = [
   ['Oxford 001', '/images/textures/oxford-001.jpg'],
   ['Oxford 002', '/images/textures/oxford-002.jpg'],
@@ -83,14 +85,13 @@ const PANT_TEX = [
   ['Square Box 203', '/images/textures/square-box-203.jpg'],
   ['Belinda R Blue', '/images/textures/belinda-r-blue.jpg'],
 ];
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 const EMPTY_QTY = { XS: 0, S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0 };
 const EMPTY_PQ = { mShirt: EMPTY_QTY, mPant: EMPTY_QTY, fShirt: EMPTY_QTY, fSkirt: EMPTY_QTY };
 
 const LOGO_POS = {
   Shirt: [118, 50], Pair: [118, 50], Trousers: [108, 28], Apron: [85, 80], Skirt: [105, 40], Pinafore: [84, 75],
   Blazer: [120, 60], 'Scrub top': [116, 52], 'Lab coat': [118, 60], 'Chef coat': [118, 52],
-  'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50],
+  'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50], Tie: [100, 60],
 };
 
 const LOGO_START = { dx: 0, dy: 0, size: 32, rot: 0 };
@@ -164,7 +165,7 @@ export default function DesignStudio() {
     if (g === 'Shirt') { setColour(shirtColour); setPattern(shirtPattern); }
     else if (g === 'Trousers') { setColour(pantColour); setPattern('Plain'); }
     else { setPattern('Plain'); }
-    if (g === 'Pair') setMode('3d');
+    if (g === 'Pair' || g === 'Tie') setMode('3d');
     setGarment(g);
   };
   const [mode, setMode] = useState('2d');
@@ -183,6 +184,17 @@ export default function DesignStudio() {
   const [qtyOther, setQty] = useState(EMPTY_QTY);
   const [pq, setPq] = useState(EMPTY_PQ);
   const [gender, setGender] = useState('male');
+  const [meas, setMeas] = useState({});
+  const [texBase, setTexBase] = useState({ shirt: '', pant: '' });
+  useEffect(() => {
+    let off = false;
+    const th = u => u.replace('/textures/', '/textures/thumbs/');
+    [['shirt', shirtTex], ['pant', pantTex]].forEach(([k, u]) => {
+      if (!u) { setTexBase(t => ({ ...t, [k]: '' })); return; }
+      averageColour(th(u)).then(c => { if (!off) setTexBase(t => ({ ...t, [k]: c })); });
+    });
+    return () => { off = true; };
+  }, [shirtTex, pantTex]);
   const qty = useMemo(() => garment === 'Pair' ? SIZES.reduce((o, s) => ({ ...o, [s]: Object.values(pq).reduce((a, g) => a + (Number(g[s]) || 0), 0) }), {}) : qtyOther, [garment, pq, qtyOther]);
   const { user } = useAuth();
   const [designs, setDesigns] = useState([]);
@@ -208,8 +220,8 @@ export default function DesignStudio() {
     const previews = threeOn && mode === '3d'
       ? [...document.querySelectorAll('.g3d canvas')].slice(0, 2).map(snapshot).filter(Boolean)
       : [];
-    const d = { name: dname.trim() || 'Current design', industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq } };
-    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews }).catch(() => setMsg('Could not create the tech pack.'));
+    const d = { name: dname.trim() || 'Current design', industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq, meas } };
+    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews, mats, meas }).catch(() => setMsg('Could not create the tech pack.'));
   };
   const uid = user?.id;
 
@@ -224,6 +236,8 @@ export default function DesignStudio() {
     if (e.pantColour) setPantColour(e.pantColour);
     setPantTex(e.pantTex || '');
     setPanels({ ...NO_PANELS, ...(e.panels || {}) });
+    setMeas(e.meas || {});
+    if (e.logoUrl) { setLogoUrl(e.logoUrl); setLogoOk(true); setLogoPos({ ...LOGO_START, ...(e.logoPos || {}) }); setLogoPosGirl({ ...LOGO_START, ...(e.logoPosGirl || e.logoPos || {}) }); } else { setLogoUrl(''); }
     const st = e.style || {};
     setCollarStyle(COLLAR_STYLES.includes(st.collar) ? st.collar : COLLAR_STYLES[0]);
     setSleeve(SLEEVE_STYLES.includes(st.sleeve) ? st.sleeve : SLEEVE_STYLES[0]);
@@ -283,9 +297,13 @@ export default function DesignStudio() {
     const name = dname.trim();
     if (!name) return setMsg('Give your design a name first.');
     if (name.length > 80) return setMsg('Name can have at most 80 characters.');
+    const bad = checkDesign({ industry, garment, fabric, colour, decoration, pattern, sizes: qty });
+    if (bad.length) return setMsg('Design problem: ' + bad[0]);
     setSaving(true);
     try {
-            const payload = { name, industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq } };
+            let logo = logoUrl;
+      if (logo && logo.startsWith('blob:')) { logo = await uploadLogo(logo); setLogoUrl(logo); }
+      const payload = { name, industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq, logoUrl: logo || '', logoPos, logoPosGirl, meas } };
       if (editId) {
         await updateDesign(editId, payload);
         setMsg('Design updated. The old version is kept in history.');
@@ -331,6 +349,31 @@ const openDesign = d => {
   const total = useMemo(() => Object.values(qty).reduce((a, b) => a + (Number(b) || 0), 0), [qty]);
   const colourName = (COLOURS.find(c => c[1] === colour) || ['Custom ' + colour])[0];
   const price = estimate({ garment: garment === 'Pair' ? 'Shirt' : garment, fabric, decoration, pattern, total });
+  const sumQty = (a, b) => SIZES.reduce((o, s) => ({ ...o, [s]: (Number(a[s]) || 0) + (Number(b[s]) || 0) }), {});
+  const addMats = list => {
+    const l = list.filter(Boolean);
+    if (!l.length) return null;
+    return l.reduce((a, b) => ({
+      pieces: a.pieces + b.pieces, fabricMetres: a.fabricMetres + b.fabricMetres,
+      buttons: a.buttons + b.buttons, zips: a.zips + b.zips, labels: a.labels + b.labels,
+    }));
+  };
+  const mats = garment !== 'Pair' ? materialsFor(garment, qty) : addMats([
+    materialsFor('Shirt', sumQty(pq.mShirt, pq.fShirt)),
+    materialsFor('Trousers', pq.mPant),
+    materialsFor('Skirt', pq.fSkirt),
+  ]);
+  const matsForDesign = d => {
+    if (d.garment !== 'Pair') return materialsFor(d.garment, d.sizes);
+    const p = (d.extra || {}).pairQty;
+    if (!p) return materialsFor('Shirt', d.sizes);
+    return addMats([
+      materialsFor('Shirt', sumQty(p.mShirt, p.fShirt)),
+      materialsFor('Trousers', p.mPant),
+      materialsFor('Skirt', p.fSkirt),
+    ]);
+  };
+  const issues = validateDesign({ total, decoration, logoUrl, fabric });
   const [order, setOrder] = useState([]);
 const addToOrder = () => {
   if (total < 1) return setMsg('Enter sizes and quantities first.');
@@ -623,6 +666,25 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                     <button type="button" aria-pressed={part === 'shirt'} className={part === 'shirt' ? 'on' : ''} onClick={() => setPart('shirt')}>Shirt</button>
                     <button type="button" aria-pressed={part === 'pant'} className={part === 'pant' ? 'on' : ''} onClick={() => setPart('pant')}>Pant and skirt</button>
                   </div>
+                  {(() => {
+                    const tb = part === 'shirt' ? texBase.shirt : texBase.pant;
+                    const base = tb ? nearestKey(tb) : (part === 'shirt' ? shirtColour : pantColour);
+                    return (
+                      <div className="ds-field">
+                        <span>Suggested {part === 'shirt' ? 'pant and skirt' : 'shirt'} colours</span>
+                        <div className="ds-swatches">
+                          {suggestColours(base).map(([n, c]) => (
+                            <button key={n} type="button" title={n} aria-label={'Suggested ' + n}
+                              className="sw" style={{ background: c }}
+                              onClick={() => {
+                                if (part === 'shirt') { setPantColour(c); setPantTex(''); }
+                                else { setShirtColour(c); setShirtTex(''); }
+                              }} />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   {part === 'shirt' ? (
                     <>
                       <div className="ds-field">
@@ -764,6 +826,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 </div>
               ))}
               <p className="ds-note small"><strong>Total pieces: {total}</strong> (all four lists together)</p>
+              <Measurements value={meas} onChange={setMeas} />
               <SizeAdvisor />
             </>
           )}
@@ -780,6 +843,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   ))}
                 </div>
               </div>
+              <Measurements value={meas} onChange={setMeas} />
               <SizeAdvisor />
             </>
           )}
@@ -793,7 +857,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             </div>
             <p className="ds-badge">Conceptual preview</p>
             <div className="ds-seg" role="group" aria-label="Preview type">
-              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>2D</button>
+              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} disabled={garment === 'Tie'} title={garment === 'Tie' ? '2D preview is not available for Tie' : undefined} onClick={() => setMode('2d')}>2D</button>
               {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
             </div>
           </div>
@@ -822,6 +886,20 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <div className="ds-total-hint"><small>Enter sizes in step 4 to see an estimate.</small></div>
             )}
           </div>
+
+          {issues.length > 0 && (
+            <div className="ds-note small" role="status">
+              <strong>Design check:</strong>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18, textAlign: 'left' }}>
+                {issues.map(i => <li key={i.text}>{i.level === 'warn' ? 'Fix: ' : 'Note: '}{i.text}</li>)}
+              </ul>
+            </div>
+          )}
+          {mats && (
+            <p className="ds-note small">
+              <strong>Estimated materials (indicative):</strong> fabric about {mats.fabricMetres} m, buttons {mats.buttons}, zips {mats.zips}, labels {mats.labels}. Placeholder figures until the company confirms.
+            </p>
+          )}
 
           <div className="ds-actions">
             <button type="button" className="btn ghost" onClick={addToOrder}>Add this garment to order</button>
@@ -966,7 +1044,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                           <span className="rfq-actions">
                             <button type="button" className="btn ghost" onClick={() => openDesign(d)}>Open</button>
                             <button type="button" className="btn ghost" onClick={() => setCmp(c => c.find(x => x.id === d.id) ? c.filter(x => x.id !== d.id) : [...c, d].slice(-2))}>{cmp.find(x => x.id === d.id) ? 'Selected' : 'Compare'}</button>
-                            <button type="button" className="btn ghost" onClick={() => downloadTechPack(d, (INDUSTRIES.find(i => i.slug === d.industry) || {}).name, { fabricSpec: fabricSpec(d.fabric, fabricOwn) }).catch(() => setMsg('Could not create the tech pack.'))}>Tech pack</button>
+                            <button type="button" className="btn ghost" onClick={() => downloadTechPack(d, (INDUSTRIES.find(i => i.slug === d.industry) || {}).name, { fabricSpec: fabricSpec(d.fabric, fabricOwn), mats: matsForDesign(d) }).catch(() => setMsg('Could not create the tech pack.'))}>Tech pack</button>
                             <button type="button" className="btn ghost" onClick={() => removeDesign(d)}>Delete</button>
                           </span>
                         </li>

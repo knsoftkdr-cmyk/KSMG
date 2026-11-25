@@ -68,11 +68,18 @@ export default function Navbar() {
         {studioOn && <NavLink to="/design-studio">Design Studio</NavLink>}
         {/* <NavLink to="/about">About</NavLink> */}
         <NavLink to="/contact">Contact</NavLink>
-        {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/add-product">Add product</NavLink>}
-        {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/enquiries">Enquiries</NavLink>}
-        {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/dashboard">Dashboard</NavLink>}
-        {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/pricing">Pricing</NavLink>}
-        {role === 'super_admin' && <NavLink to="/admin/staff">Staff</NavLink>}
+          {['product_manager', 'sales', 'super_admin'].includes(role) && (
+          <details className="admin-menu">
+            <summary>Admin</summary>
+            <div className="admin-links">
+              {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/add-product">Add product</NavLink>}
+              {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/enquiries">Enquiries</NavLink>}
+              {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/dashboard">Dashboard</NavLink>}
+              {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/pricing">Pricing</NavLink>}
+              {role === 'super_admin' && <NavLink to="/admin/staff">Staff</NavLink>}
+            </div>
+          </details>
+        )}
         {user && <NavLink to="/my-requests">My requests</NavLink>}
         <NavLink to="/login">{user ? 'Account' : 'Log in'}</NavLink>
         <Link to="/quote" className="btn gold">Request a quote</Link>

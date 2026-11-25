@@ -898,6 +898,32 @@ function StageExtras({ fabric, shadows }) {
   );
 }
 
+function TieModel({ colour }) {
+  const { scene } = useGLTF('/models/tie/tie.glb');
+  const { model, k } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    m.position.set(-c.x, -c.y, -c.z);
+    return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z) };
+  }, [scene]);
+  useEffect(() => {
+    model.traverse(o => {
+      if (o.isMesh) {
+        o.material.color.set(colour);
+        o.material.needsUpdate = true;
+      }
+    });
+  }, [model, colour]);
+  return (
+    <group scale={k}>
+      <primitive object={model} />
+    </group>
+  );
+}
+
 export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
@@ -975,6 +1001,8 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                                 ? <HiVisModel colour={colour} />
                                 : garment === 'Gown'
                                   ? <GownModel colour={colour} />
+                                  : garment === 'Tie'
+                                    ? <TieModel colour={colour} />
                                   : garment === 'Coverall'
                                     ? <CoverallModel colour={colour} />
                                     : <Garment garment={garment} colour={colour} pattern={pattern} />}
