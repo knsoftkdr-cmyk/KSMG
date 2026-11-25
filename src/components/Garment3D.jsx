@@ -711,6 +711,7 @@ function makePockets(option) {
     );
     pk.position.set(x, 0.17, 0.136);
     pk.rotation.x = -0.12;
+    pk.userData.part = 'pocket';
     return pk;
   });
 }
@@ -750,7 +751,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
         const mat = o.material;
         const part = o.userData.part;
         // Extra sleeve pieces take the sleeve (or cuff) panel colour when one is set.
-        const own = part === 'cuff' ? (pc.cuffs || pc.sleeves) : part === 'sleeve' ? pc.sleeves : '';
+        const own = part === 'cuff' ? (pc.cuffs || pc.sleeves) : part === 'sleeve' ? pc.sleeves : part === 'pocket' ? pc.pocket : '';
         if (own) {
           mat.map = null;
           mat.color.set(own);
@@ -801,7 +802,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
       apply(tex);
     }
     return () => { dead = true; if (tex) tex.dispose(); };
-  }, [model, colour, pattern, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, full]);
+  }, [model, colour, pattern, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, pc.pocket, full]);
   return (
     <group position={[0, y, 0]} scale={[k * wide, k, k * wide]}>
       <primitive object={model} />

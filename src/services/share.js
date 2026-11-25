@@ -48,7 +48,7 @@ export function cleanDesign(d, allowed = {}) {
       shirtTex: tex(e.shirtTex),
       pantColour: hex(e.pantColour) || '#0a1330',
       pantTex: tex(e.pantTex),
-      panels: { collar: hex(p.collar), sleeves: hex(p.sleeves), cuffs: hex(p.cuffs) },
+      panels: { collar: hex(p.collar), sleeves: hex(p.sleeves), cuffs: hex(p.cuffs), pocket: hex(p.pocket) },
       style: {
         collar: pick(st.collar, allowed.collars, allowed.collars ? allowed.collars[0] : ''),
         sleeve: pick(st.sleeve, ['Half', 'Full'], 'Half'),

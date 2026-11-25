@@ -22,7 +22,7 @@ const design = {
   extra: {
     shirtColour: '#7fb2e5', shirtTex: '/images/textures/oxford-001.jpg',
     pantColour: '#0a1330', pantTex: '',
-    panels: { collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff' },
+        panels: { collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff', pocket: '#1f6b4a' },
     style: { collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square' },
   },
 };
@@ -36,7 +36,7 @@ describe('share link', () => {
     expect(d.colour).toBe('#0a1330');
     expect(d.sizes.M).toBe(20);
     expect(d.sizes.XS).toBe(0);
-    expect(d.extra.panels).toEqual({ collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff' });
+        expect(d.extra.panels).toEqual({ collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff', pocket: '#1f6b4a' });
     expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square' });
     expect(d.extra.shirtTex).toBe('/images/textures/oxford-001.jpg');
   });

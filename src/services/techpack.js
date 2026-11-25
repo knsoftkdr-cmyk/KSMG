@@ -104,11 +104,12 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     row('Collar', st.collar || 'Classic (convertible)');
     row('Sleeves', st.sleeve || 'Half');
     row('Pocket', st.pocket || 'Pointed');
-    const any = ['collar', 'sleeves', 'cuffs'].some(k => pn[k]);
+        const any = ['collar', 'sleeves', 'cuffs', 'pocket'].some(k => pn[k]);
     if (!any) row('Contrast panels', 'None');
     if (pn.collar) await chip('Collar panel', pn.collar, '');
     if (pn.sleeves) await chip('Sleeve panel', pn.sleeves, '');
     if (pn.cuffs) await chip('Cuff / hem panel', pn.cuffs, '');
+    if (pn.pocket) await chip('Pocket panel', pn.pocket, '');
     line();
   }
 
