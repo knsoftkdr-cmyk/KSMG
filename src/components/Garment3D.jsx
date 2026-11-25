@@ -671,11 +671,56 @@ function addFullSleeves(mesh) {
   return made;
 }
 
+// Chest pocket options for the school shirt. Garment3D sets POCKET_NOW before drawing.
+let POCKET_NOW = 'Pointed';
+function pocketShape(kind) {
+  const pw = 0.1, ph = 0.115;
+  const sh = new THREE.Shape();
+  if (kind === 'square') {
+    sh.moveTo(-pw / 2, ph / 2);
+    sh.lineTo(pw / 2, ph / 2);
+    sh.lineTo(pw / 2, -ph / 2);
+    sh.lineTo(-pw / 2, -ph / 2);
+  } else if (kind === 'rounded') {
+    const r = 0.025;
+    sh.moveTo(-pw / 2, ph / 2);
+    sh.lineTo(pw / 2, ph / 2);
+    sh.lineTo(pw / 2, -ph / 2 + r);
+    sh.quadraticCurveTo(pw / 2, -ph / 2, pw / 2 - r, -ph / 2);
+    sh.lineTo(-pw / 2 + r, -ph / 2);
+    sh.quadraticCurveTo(-pw / 2, -ph / 2, -pw / 2, -ph / 2 + r);
+  } else {
+    sh.moveTo(-pw / 2, ph / 2);
+    sh.lineTo(pw / 2, ph / 2);
+    sh.lineTo(pw / 2, -ph / 2 + 0.03);
+    sh.lineTo(0, -ph / 2);
+    sh.lineTo(-pw / 2, -ph / 2 + 0.03);
+  }
+  sh.closePath();
+  return sh;
+}
+function makePockets(option) {
+  if (!option || option === 'None') return [];
+  const two = option.startsWith('Two');
+  const kind = option.replace('Two ', '').toLowerCase();
+  const xs = two ? [0.15, -0.15] : [0.15];
+  return xs.map(x => {
+    const pk = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(pocketShape(kind), { depth: 0.004, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    pk.position.set(x, 0.17, 0.136);
+    pk.rotation.x = -0.12;
+    return pk;
+  });
+}
+
 // panels: { collar, sleeves, cuffs } colours ('' = same as the shirt). Shirts only.
 // sleeve: 'Half' | 'Full'. Shirts only.
 function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide = 1, pocket = false, texUrl = '', panels = null, sleeve = 'Half' }) {
   const { scene } = useGLTF(url);
   const full = !!panels && sleeve === 'Full';
+  const pocketKind = pocket ? POCKET_NOW : '';
   const { model, k } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -683,22 +728,16 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     m.position.set(-c.x, -c.y, -c.z);
-    if (pocket) {
-      const pk = new THREE.Mesh(
-        new THREE.BoxGeometry(0.105, 0.125, 0.014),
-        new THREE.MeshStandardMaterial({ roughness: 0.85 })
-      );
-      pk.position.set(0.15, 0.17, 0.142);
-      pk.rotation.x = -0.12;
-      m.add(pk);
-    }
+    
+    if (pocket) makePockets(pocketKind).forEach(p => m.add(p));
+   
     if (full) {
       let body = null;
       m.traverse(o => { if (o.isMesh && !body) body = o; });
       if (body) addFullSleeves(body);
     }
     return { model: m, k: height / size.y };
-  }, [scene, height, pocket, full]);
+    }, [scene, height, pocket, pocketKind, full]);
 
   const pc = panels || {};
   const hasPanels = !!panels;
@@ -779,7 +818,7 @@ function SchoolShirtModel({ colour, pattern = 'Plain', texUrl = '', panels = nul
 function SchoolSet({ shirtColour, pantColour, shirtPattern = 'Plain', pantPattern = 'Plain', shirtWide = 1, pantY = -0.45, shirtTex = '', pantTex = '', panels = null, sleeve = 'Half' }) {
   return (
     <group scale={1.75} position={[0, 0.306, 0]}>
-      <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} repeat={4} height={0.65} y={0.225} wide={shirtWide} texUrl={shirtTex} panels={panels} sleeve={sleeve} />
+      <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} pocket repeat={4} height={0.65} y={0.225} wide={shirtWide} texUrl={shirtTex} panels={panels} sleeve={sleeve} />
       <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} pattern={pantPattern} repeat={3} height={0.90} y={pantY} wide={1.08} texUrl={pantTex} />
     </group>
   );
@@ -924,7 +963,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -933,6 +972,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
   // The school shirt sits smaller in the set previews, so the logo is shifted and scaled to its chest.
   const onSetShirt = p => ({ dx: p.dx - 14, dy: p.dy - 40, size: p.size * 0.7, rot: p.rot || 0 });
   const small = onSetShirt(logoPos);
+  POCKET_NOW = pocket;
   const girl = onSetShirt(logoPosGirl || logoPos);
 
   if (garment === 'Pair' || garment === 'Blazer') {
@@ -948,7 +988,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 </MiniCanvas>
                 <MiniCanvas view={view} fabric={fabric} label="Girls: shirt and skirt">
                   <group scale={1.75} position={[0, 0.306, 0]}>
-                    <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
+                    <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
                     <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>
                   </group>
                   {logo(girl)}

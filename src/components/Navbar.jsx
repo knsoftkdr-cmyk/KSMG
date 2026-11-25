@@ -80,6 +80,7 @@ export default function Navbar() {
             </div>
           </details>
         )}
+        {user && <NavLink to="/my-dashboard">My dashboard</NavLink>}
         {user && <NavLink to="/my-requests">My requests</NavLink>}
         <NavLink to="/login">{user ? 'Account' : 'Log in'}</NavLink>
         <Link to="/quote" className="btn gold">Request a quote</Link>

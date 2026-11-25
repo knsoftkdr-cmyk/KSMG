@@ -61,3 +61,4 @@ export function fabricSpec(name, overrides = null) {
 // Collar and sleeve options for shirts.
 export const COLLAR_STYLES = ['Classic (convertible)', 'Formal (point)', 'Mandarin (band)', 'Polo (rib knit)'];
 export const SLEEVE_STYLES = ['Half', 'Full'];
+export const POCKET_STYLES = ['None', 'Pointed', 'Square', 'Rounded', 'Two pointed', 'Two square', 'Two rounded'];

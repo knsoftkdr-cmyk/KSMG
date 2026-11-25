@@ -1,7 +1,7 @@
 // import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useState, useMemo, useEffect, lazy, Suspense, Component } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
-import { fabricSpec, FABRIC_FIELDS, COLLAR_STYLES, SLEEVE_STYLES } from '../data/fabrics.js';
+import { fabricSpec, FABRIC_FIELDS, COLLAR_STYLES, SLEEVE_STYLES, POCKET_STYLES } from '../data/fabrics.js';
 import { shareUrl, readShareCode } from '../services/share.js';
 import { submitEnquiry } from '../services/enquiries.js';
 import { INDUSTRIES } from '../data/industries.js';
@@ -151,6 +151,7 @@ export default function DesignStudio() {
   const [panels, setPanels] = useState(NO_PANELS);
   const [collarStyle, setCollarStyle] = useState(COLLAR_STYLES[0]);
   const [sleeve, setSleeve] = useState(SLEEVE_STYLES[0]);
+  const [pocket, setPocket] = useState('Pointed');
   const setPanel = (k, v) => setPanels(p => ({ ...p, [k]: v }));
   const panelsOn = Object.values(panels).some(Boolean);
   // Fabric details: typical values, or KSMG's own from the 'fabrics' setting.
@@ -228,7 +229,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    panels, style: { collar: collarStyle, sleeve },
+    panels, style: { collar: collarStyle, sleeve, pocket },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -241,6 +242,7 @@ export default function DesignStudio() {
     const st = e.style || {};
     setCollarStyle(COLLAR_STYLES.includes(st.collar) ? st.collar : COLLAR_STYLES[0]);
     setSleeve(SLEEVE_STYLES.includes(st.sleeve) ? st.sleeve : SLEEVE_STYLES[0]);
+    setPocket(POCKET_STYLES.includes(st.pocket) ? st.pocket : 'Pointed');
   };
 
   // Pricing rates from Supabase
@@ -267,7 +269,7 @@ export default function DesignStudio() {
 
   // Undo / redo
   const [hist, setHist] = useState({ list: [], i: -1 });
-  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve]);
+  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket]);
   useEffect(() => {
     const t = setTimeout(() => setHist(h => {
       if (h.i >= 0 && JSON.stringify(h.list[h.i]) === JSON.stringify(snap)) return h;
@@ -286,6 +288,7 @@ export default function DesignStudio() {
     setPanels(s.panels || NO_PANELS);
     if (s.collarStyle) setCollarStyle(s.collarStyle);
     if (s.sleeve) setSleeve(s.sleeve);
+    if (s.pocket) setPocket(s.pocket);
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
   const redo = () => { if (hist.i < hist.list.length - 1) { applySnap(hist.list[hist.i + 1]); setHist(h => ({ ...h, i: h.i + 1 })); } };
@@ -400,6 +403,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
     return [
       `Shirt collar: ${collarStyle}`,
       `Shirt sleeves: ${sleeve}`,
+      `Shirt pocket: ${pocket}`,
       `Contrast panels: ${pl.length ? pl.join(', ') : 'none'}`,
     ];
   };
@@ -629,7 +633,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       ))}
                     </div>
                   </div>
-                  <small className="ds-hint">Sleeve length shows in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
+                                    <label className="ds-inline">Pocket
+                    <select value={pocket} onChange={e => setPocket(e.target.value)}>
+                      {POCKET_STYLES.map(p => <option key={p}>{p}</option>)}
+                    </select>
+                  </label>
+                  <small className="ds-hint">Sleeve length and pocket show in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
                 </div>
               )}
             </>
@@ -863,7 +872,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
@@ -1026,7 +1035,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                                 <div key={d.id}>
                                   <strong>{d.name}</strong>
                                   <Boundary><Suspense fallback={<p className="ds-note small">Loading 3D...</p>}>
-                                    <Garment3D garment={d.garment} colour={d.colour} pattern={d.pattern || 'Plain'} fabric={d.fabric} shirtPanels={e.panels} sleeve={(e.style || {}).sleeve || 'Half'} shirtColour={e.shirtColour || '#7fb2e5'} pantColour={e.pantColour || '#0a1330'} shirtTex={e.shirtTex || ''} pantTex={e.pantTex || ''} />
+                                    <Garment3D garment={d.garment} colour={d.colour} pattern={d.pattern || 'Plain'} fabric={d.fabric} shirtPanels={e.panels} sleeve={(e.style || {}).sleeve || 'Half'} shirtColour={e.shirtColour || '#7fb2e5'} pantColour={e.pantColour || '#0a1330'} shirtTex={e.shirtTex || ''} pantTex={e.pantTex || ''} pocket={(e.style || {}).pocket || 'Pointed'} />
                                   </Suspense></Boundary>
                                 </div>
                               );
