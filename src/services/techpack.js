@@ -103,6 +103,7 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     heading('Shirt style');
     row('Collar', st.collar || 'Classic (convertible)');
     row('Sleeves', st.sleeve || 'Half');
+    row('Pocket', st.pocket || 'Pointed');
     const any = ['collar', 'sleeves', 'cuffs'].some(k => pn[k]);
     if (!any) row('Contrast panels', 'None');
     if (pn.collar) await chip('Collar panel', pn.collar, '');
