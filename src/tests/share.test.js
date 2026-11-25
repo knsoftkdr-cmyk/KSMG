@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { shareCode, readShareCode, cleanDesign } from '../services/share.js';
-import { fabricSpec, COLLAR_STYLES } from '../data/fabrics.js';
+import { fabricSpec, COLLAR_STYLES, POCKET_STYLES } from '../data/fabrics.js';
 
 const allowed = {
   garments: ['Pair', 'Apron'],
   fabrics: ['Cotton', 'Polyester'],
   decorations: ['None', 'Embroidery'],
   collars: COLLAR_STYLES,
+  pockets: POCKET_STYLES,
 };
 
 const design = {
@@ -22,7 +23,7 @@ const design = {
     shirtColour: '#7fb2e5', shirtTex: '/images/textures/oxford-001.jpg',
     pantColour: '#0a1330', pantTex: '',
     panels: { collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff' },
-    style: { collar: 'Mandarin (band)', sleeve: 'Full' },
+    style: { collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square' },
   },
 };
 
@@ -36,7 +37,7 @@ describe('share link', () => {
     expect(d.sizes.M).toBe(20);
     expect(d.sizes.XS).toBe(0);
     expect(d.extra.panels).toEqual({ collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff' });
-    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full' });
+    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square' });
     expect(d.extra.shirtTex).toBe('/images/textures/oxford-001.jpg');
   });
 
@@ -66,7 +67,7 @@ describe('share link', () => {
     expect(d.extra.shirtTex).toBe('');
     expect(d.extra.pantTex).toBe('');
     expect(d.extra.panels.collar).toBe('');
-    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half' });
+    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half', pocket: 'Pointed' });
     expect(d.extra.other).toBeUndefined();
   });
 

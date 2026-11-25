@@ -428,7 +428,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
   useEffect(() => {
     const code = params.get('share');
     if (!code) return;
-    const d = readShareCode(code, { garments: GARMENTS, fabrics: FABRICS, decorations: DECORATION, collars: COLLAR_STYLES });
+    const d = readShareCode(code, { garments: GARMENTS, fabrics: FABRICS, decorations: DECORATION, collars: COLLAR_STYLES , pockets: POCKET_STYLES});
     if (!d) { setMsg('This share link is not valid or is incomplete.'); return; }
     setIndustry(INDUSTRIES.some(i => i.slug === d.industry) ? d.industry : INDUSTRIES[0].slug);
     setGarment(d.garment); setFabric(d.fabric); setColour(d.colour);
