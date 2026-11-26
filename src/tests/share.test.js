@@ -37,7 +37,7 @@ describe('share link', () => {
     expect(d.sizes.M).toBe(20);
     expect(d.sizes.XS).toBe(0);
         expect(d.extra.panels).toEqual({ collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff', pocket: '#1f6b4a' });
-    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square' });
+    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square', button: '#1a1a1a' });
     expect(d.extra.shirtTex).toBe('/images/textures/oxford-001.jpg');
   });
 
@@ -67,7 +67,7 @@ describe('share link', () => {
     expect(d.extra.shirtTex).toBe('');
     expect(d.extra.pantTex).toBe('');
     expect(d.extra.panels.collar).toBe('');
-    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half', pocket: 'Pointed' });
+    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half', pocket: 'Pointed', button: '#f4f1e8' });
     expect(d.extra.other).toBeUndefined();
   });
 

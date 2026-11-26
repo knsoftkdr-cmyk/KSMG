@@ -76,6 +76,7 @@ export default function Navbar() {
               {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/enquiries">Enquiries</NavLink>}
               {['sales', 'super_admin'].includes(role) && <NavLink to="/admin/dashboard">Dashboard</NavLink>}
               {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/pricing">Pricing</NavLink>}
+              {['product_manager', 'super_admin'].includes(role) && <NavLink to="/admin/fabrics">Fabrics</NavLink>}
               {role === 'super_admin' && <NavLink to="/admin/staff">Staff</NavLink>}
             </div>
           </details>

@@ -716,12 +716,34 @@ function makePockets(option) {
   });
 }
 
+let BUTTON_NOW = '#f4f1e8';
+function makeButtons(col, root) {
+    const ys = [0.2, 0.1, 0, -0.1, -0.2];
+  root.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const dir = new THREE.Vector3(0, 0, -1);
+  return ys.map(y => {
+    let z = 0.14;
+    ray.set(root.localToWorld(new THREE.Vector3(0, y, 1)), dir);
+    const hit = ray.intersectObject(root, true).find(h => !h.object.userData.part);
+    if (hit) z = root.worldToLocal(hit.point.clone()).z + 0.006;
+    const b = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.011, 0.011, 0.006, 20),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    b.rotation.x = Math.PI / 2;
+    b.position.set(0, y, z);
+    b.userData.part = 'button';
+    return b;
+  });
+}
 // panels: { collar, sleeves, cuffs } colours ('' = same as the shirt). Shirts only.
 // sleeve: 'Half' | 'Full'. Shirts only.
 function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide = 1, pocket = false, texUrl = '', panels = null, sleeve = 'Half' }) {
   const { scene } = useGLTF(url);
   const full = !!panels && sleeve === 'Full';
   const pocketKind = pocket ? POCKET_NOW : '';
+  const buttonNow = pocket ? BUTTON_NOW : '';
   const { model, k } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -731,6 +753,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
     m.position.set(-c.x, -c.y, -c.z);
     
     if (pocket) makePockets(pocketKind).forEach(p => m.add(p));
+    if (pocket) makeButtons(buttonNow, m).forEach(b => m.add(b));
    
     if (full) {
       let body = null;
@@ -738,7 +761,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
       if (body) addFullSleeves(body);
     }
     return { model: m, k: height / size.y };
-    }, [scene, height, pocket, pocketKind, full]);
+    }, [scene, height, pocket, pocketKind, buttonNow, full]);
 
   const pc = panels || {};
   const hasPanels = !!panels;
@@ -750,6 +773,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
         if (!o.isMesh) return;
         const mat = o.material;
         const part = o.userData.part;
+        if (part === 'button') return;
         // Extra sleeve pieces take the sleeve (or cuff) panel colour when one is set.
         const own = part === 'cuff' ? (pc.cuffs || pc.sleeves) : part === 'sleeve' ? pc.sleeves : part === 'pocket' ? pc.pocket : '';
         if (own) {
@@ -964,7 +988,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -974,6 +998,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
   const onSetShirt = p => ({ dx: p.dx - 14, dy: p.dy - 40, size: p.size * 0.7, rot: p.rot || 0 });
   const small = onSetShirt(logoPos);
   POCKET_NOW = pocket;
+  BUTTON_NOW = buttonColour;
   const girl = onSetShirt(logoPosGirl || logoPos);
 
   if (garment === 'Pair' || garment === 'Blazer') {

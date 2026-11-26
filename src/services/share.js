@@ -52,7 +52,7 @@ export function cleanDesign(d, allowed = {}) {
       style: {
         collar: pick(st.collar, allowed.collars, allowed.collars ? allowed.collars[0] : ''),
         sleeve: pick(st.sleeve, ['Half', 'Full'], 'Half'),
-        pocket: pick(st.pocket, allowed.pockets, 'Pointed'),
+        pocket: pick(st.pocket, allowed.pockets, 'Pointed'), button: hex(st.button) || '#f4f1e8',
       },
     },
   };
