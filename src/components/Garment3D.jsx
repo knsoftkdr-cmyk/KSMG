@@ -739,7 +739,7 @@ function makeButtons(col, root) {
 }
 // panels: { collar, sleeves, cuffs } colours ('' = same as the shirt). Shirts only.
 // sleeve: 'Half' | 'Full'. Shirts only.
-function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide = 1, pocket = false, texUrl = '', panels = null, sleeve = 'Half' }) {
+function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff', repeat = 3, height, y, wide = 1, pocket = false, texUrl = '', panels = null, sleeve = 'Half' }) {
   const { scene } = useGLTF(sleeve === 'Full' && !!panels ? '/models/school-shirt/shirt-tucked-full.glb' : url);
   const full = !!panels && sleeve === 'Full';
   const pocketKind = pocket ? POCKET_NOW : '';
@@ -815,35 +815,37 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
         cv.width = 256; cv.height = 256;
         const x = cv.getContext('2d');
         x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
-        x.fillStyle = 'rgba(255,255,255,0.35)';
+        const sk = patternSize === 'Small' ? 1.6 : patternSize === 'Large' ? 0.6 : 1;
+        x.fillStyle = patternColour;
+        x.globalAlpha = 0.35;
         for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
         if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
         tex = new THREE.CanvasTexture(cv);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repeat, repeat);
+        tex.repeat.set(repeat * sk, repeat * sk);
       }
       apply(tex);
     }
     return () => { dead = true; if (tex) tex.dispose(); };
-  }, [model, colour, pattern, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, pc.pocket, full]);
+  }, [model, colour, pattern, patternSize, patternColour, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, pc.pocket, full]);
   return (
     <group position={[0, y, 0]} scale={[k * wide, k, k * wide]}>
       <primitive object={model} />
     </group>
   );
 }
-function SchoolShirtModel({ colour, pattern = 'Plain', texUrl = '', panels = null, sleeve = 'Half' }) {
+function SchoolShirtModel({ colour, pattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff', texUrl = '', panels = null, sleeve = 'Half' }) {
   return (
     <group scale={2.6}>
-      <SetPart url="/models/school-shirt/shirt-school.glb" colour={colour} pattern={pattern} height={1} y={0} texUrl={texUrl} panels={panels || {}} sleeve={sleeve} />
+      <SetPart url="/models/school-shirt/shirt-school.glb" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} height={1} y={0} texUrl={texUrl} panels={panels || {}} sleeve={sleeve} />
     </group>
   );
 }
-function SchoolSet({ shirtColour, pantColour, shirtPattern = 'Plain', pantPattern = 'Plain', shirtWide = 1, pantY = -0.45, shirtTex = '', pantTex = '', panels = null, sleeve = 'Half' }) {
+function SchoolSet({ shirtColour, pantColour, shirtPattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff', pantPattern = 'Plain', shirtWide = 1, pantY = -0.45, shirtTex = '', pantTex = '', panels = null, sleeve = 'Half' }) {
   return (
     <group scale={1.75} position={[0, 0.306, 0]}>
-      <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} pocket repeat={4} height={0.65} y={0.225} wide={shirtWide} texUrl={shirtTex} panels={panels} sleeve={sleeve} />
+      <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={shirtWide} texUrl={shirtTex} panels={panels} sleeve={sleeve} />
       <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} pattern={pantPattern} repeat={3} height={0.90} y={pantY} wide={1.08} texUrl={pantTex} />
     </group>
   );
@@ -988,7 +990,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', patternSize = 'Medium', patternColour = '#ffffff' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -1009,12 +1011,12 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
             {garment === 'Pair' ? (
               <>
                 <MiniCanvas view={view} fabric={fabric} label="Boys: shirt and trousers">
-                  <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
+                  <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
                   {logo(small)}
                 </MiniCanvas>
                 <MiniCanvas view={view} fabric={fabric} label="Girls: shirt and skirt">
                   <group scale={1.75} position={[0, 0.306, 0]}>
-                    <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
+                    <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
                     <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>
                   </group>
                   {logo(girl)}
@@ -1048,9 +1050,9 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
             <StudioLights shadows />
             <Suspense fallback={null}>
               {garment === 'Shirt'
-                ? <SchoolShirtModel colour={colour} pattern={pattern} texUrl={shirtTex} panels={shirtPanels} sleeve={sleeve} />
+                ? <SchoolShirtModel colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} texUrl={shirtTex} panels={shirtPanels} sleeve={sleeve} />
                 : /trouser|pant/i.test(garment)
-                  ? <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} shirtTex={shirtTex} pantColour={colour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
+                  ? <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={colour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
                   : garment === 'Lab coat'
                     ? <LabCoatModel colour={colour} pattern={pattern} />
                     : (garment === 'Scrub top' || garment === 'Salon wear')

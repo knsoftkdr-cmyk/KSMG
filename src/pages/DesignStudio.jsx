@@ -142,7 +142,7 @@ export default function DesignStudio() {
   const [decoration, setDecoration] = useState('None');
   const [pattern, setPattern] = useState('Plain');
   const [shirtColour, setShirtColour] = useState('#7fb2e5');
-    const [shirtPattern, setShirtPattern] = useState('Plain');
+    const [shirtPattern, setShirtPattern] = useState('Plain'); const [patternSize, setPatternSize] = useState('Medium'); const [patternColour, setPatternColour] = useState('#ffffff');
   const [pantColour, setPantColour] = useState('#0a1330');
   const [shirtTex, setShirtTex] = useState('');
   const [pantTex, setPantTex] = useState('');
@@ -231,7 +231,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour },
+    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -246,6 +246,9 @@ export default function DesignStudio() {
     setSleeve(SLEEVE_STYLES.includes(st.sleeve) ? st.sleeve : SLEEVE_STYLES[0]);
     setPocket(POCKET_STYLES.includes(st.pocket) ? st.pocket : 'Pointed');
     setButtonColour(/^#[0-9a-f]{6}$/i.test(st.button) ? st.button : '#f4f1e8');
+    setShirtPattern(['Plain', 'Checks', 'Stripes'].includes(st.shirtPattern) ? st.shirtPattern : 'Plain');
+    setPatternSize(['Small', 'Medium', 'Large'].includes(st.patternSize) ? st.patternSize : 'Medium');
+    setPatternColour(/^#[0-9a-f]{6}$/i.test(st.patternColour) ? st.patternColour : '#ffffff');
   };
 
   // Pricing rates from Supabase
@@ -272,7 +275,7 @@ export default function DesignStudio() {
 
   // Undo / redo
   const [hist, setHist] = useState({ list: [], i: -1 });
-  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour]);
+  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour]);
   useEffect(() => {
     const t = setTimeout(() => setHist(h => {
       if (h.i >= 0 && JSON.stringify(h.list[h.i]) === JSON.stringify(snap)) return h;
@@ -293,6 +296,9 @@ export default function DesignStudio() {
     if (s.sleeve) setSleeve(s.sleeve);
     if (s.pocket) setPocket(s.pocket);
         if (s.buttonColour) setButtonColour(s.buttonColour);
+    if (s.shirtPattern) setShirtPattern(s.shirtPattern);
+    if (s.patternSize) setPatternSize(s.patternSize);
+    if (s.patternColour) setPatternColour(s.patternColour);
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
   const redo = () => { if (hist.i < hist.list.length - 1) { applySnap(hist.list[hist.i + 1]); setHist(h => ({ ...h, i: h.i + 1 })); } };
@@ -408,6 +414,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
       `Shirt collar: ${collarStyle}`,
       `Shirt sleeves: ${sleeve}`,
       `Shirt pocket: ${pocket}`,
+      ...(shirtPattern !== 'Plain' && !shirtTex ? [`Shirt pattern: ${shirtPattern}, ${patternSize}, ${colourLabel(patternColour)}`] : []),
       `Shirt buttons: ${(BUTTON_COLOURS.find(x => x[1] === buttonColour) || ['', buttonColour])[0] || buttonColour}`,
       `Contrast panels: ${pl.length ? pl.join(', ') : 'none'}`,
     ];
@@ -687,6 +694,18 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   </select>
                 </label>
               )}
+              {garment !== 'Pair' && pattern !== 'Plain' && (
+  <>
+    <label>Pattern size
+      <select value={patternSize} onChange={e => setPatternSize(e.target.value)}>
+        {['Small', 'Medium', 'Large'].map(s => <option key={s}>{s}</option>)}
+      </select>
+    </label>
+    <label>Pattern colour
+      <input type="color" value={patternColour} onChange={e => setPatternColour(e.target.value)} />
+    </label>
+  </>
+)}
               {garment === 'Pair' && (
                 <>
                   <div className="ds-seg" role="group" aria-label="Which garment to colour" style={{ alignSelf: 'start' }}>
@@ -728,6 +747,24 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                           </label>
                         </div>
                       </div>
+                      <div className="ds-field">
+  <span>Shirt pattern</span>
+  <select value={shirtPattern} disabled={!!shirtTex} onChange={e => setShirtPattern(e.target.value)}>
+    {['Plain', 'Checks', 'Stripes'].map(p => <option key={p}>{p}</option>)}
+  </select>
+</div>
+{shirtPattern !== 'Plain' && !shirtTex && (
+  <>
+    <label>Pattern size
+      <select value={patternSize} onChange={e => setPatternSize(e.target.value)}>
+        {['Small', 'Medium', 'Large'].map(s => <option key={s}>{s}</option>)}
+      </select>
+    </label>
+    <label>Pattern colour
+      <input type="color" value={patternColour} onChange={e => setPatternColour(e.target.value)} />
+    </label>
+  </>
+)}
                       <div className="ds-field">
                         <span>Shirt textures{shirtTex ? ': ' + (SHIRT_TEX.find(t => t[1] === shirtTex) || ['', ''])[0] : ''}</span>
                         <div className="ds-strip">
@@ -890,7 +927,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} patternSize={patternSize} patternColour={patternColour} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>

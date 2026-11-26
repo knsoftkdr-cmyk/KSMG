@@ -105,6 +105,10 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     row('Sleeves', st.sleeve || 'Half');
     row('Pocket', st.pocket || 'Pointed');
     await chip('Buttons', st.button || '#f4f1e8', '');
+    if (st.shirtPattern && st.shirtPattern !== 'Plain' && !e.shirtTex) {
+      row('Shirt pattern', `${st.shirtPattern}, ${st.patternSize || 'Medium'} size`);
+      await chip('Pattern colour', st.patternColour || '#ffffff', '');
+    }
         const any = ['collar', 'sleeves', 'cuffs', 'pocket'].some(k => pn[k]);
     if (!any) row('Contrast panels', 'None');
     if (pn.collar) await chip('Collar panel', pn.collar, '');
