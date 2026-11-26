@@ -583,11 +583,11 @@ function CoverallModel({ colour }) {
 // height. These limits (in the model's own space) mark where each part is.
 const SHIRT_PANEL_GLSL = `
   float ksSide = abs(vObjPos.x);
-  float ksSleeve = step(0.265, ksSide) * step(0.03, vObjPos.y);
-  float ksCuff = ksSleeve * step(vObjPos.y, 0.128 - 0.25 * (ksSide - 0.27)) * uCuffOn;
+  float ksSleeve = mix(step(0.265, ksSide) * step(0.03, vObjPos.y), step(0.27, ksSide), step(1.5, uCuffOn));
+  float ksCuff = mix(ksSleeve * step(vObjPos.y, 0.128 - 0.25 * (ksSide - 0.27)) * uCuffOn, ksSleeve * step(vObjPos.y, -0.33), step(1.5, uCuffOn));
   float ksCollar = step(0.43, vObjPos.y) * step(ksSide, 0.15)
     + step(0.37, vObjPos.y) * step(ksSide, 0.11) * step(0.035, vObjPos.z);
-  if (uPanelOn.x > 0.5 && ksCollar > 0.5) diffuseColor.rgb = uCollar;
+  if (uPanelOn.x > 0.5 && ((ksCollar > 0.5 && uCuffOn < 1.5) || (step(0.38, vObjPos.y) * step(ksSide, 0.17) > 0.5 && uCuffOn > 1.5))) diffuseColor.rgb = uCollar;
   else if (uPanelOn.z > 0.5 && ksCuff > 0.5) diffuseColor.rgb = uCuff;
   else if (uPanelOn.y > 0.5 && ksSleeve > 0.5) diffuseColor.rgb = uSleeve;
 `;
@@ -740,7 +740,7 @@ function makeButtons(col, root) {
 // panels: { collar, sleeves, cuffs } colours ('' = same as the shirt). Shirts only.
 // sleeve: 'Half' | 'Full'. Shirts only.
 function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide = 1, pocket = false, texUrl = '', panels = null, sleeve = 'Half' }) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(sleeve === 'Full' && !!panels ? '/models/school-shirt/shirt-tucked-full.glb' : url);
   const full = !!panels && sleeve === 'Full';
   const pocketKind = pocket ? POCKET_NOW : '';
   const buttonNow = pocket ? BUTTON_NOW : '';
@@ -758,7 +758,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
     if (full) {
       let body = null;
       m.traverse(o => { if (o.isMesh && !body) body = o; });
-      if (body) addFullSleeves(body);
+      
     }
     return { model: m, k: height / size.y };
     }, [scene, height, pocket, pocketKind, buttonNow, full]);
@@ -792,7 +792,7 @@ function SetPart({ url, colour, pattern = 'Plain', repeat = 3, height, y, wide =
             ks.uSleeve.value.set(pc.sleeves || '#ffffff');
             ks.uCuff.value.set(pc.cuffs || '#ffffff');
             // With long sleeves the cuff sits at the wrist, not at the short-sleeve hem.
-            ks.uCuffOn.value = full ? 0 : 1;
+            ks.uCuffOn.value = full ? 2 : 1;
           }
         }
         mat.needsUpdate = true;
