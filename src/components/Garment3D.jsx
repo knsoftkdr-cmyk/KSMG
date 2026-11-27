@@ -636,6 +636,9 @@ const SHIRT_PANEL_GLSL = `
   if (uPanelOn.x > 0.5 && ((ksCollar > 0.5 && uCuffOn < 1.5) || (step(0.38, vObjPos.y) * step(ksSide, 0.17) > 0.5 && uCuffOn > 1.5))) diffuseColor.rgb = uCollar;
   else if (uPanelOn.z > 0.5 && ksCuff > 0.5) diffuseColor.rgb = uCuff;
   else if (uPanelOn.y > 0.5 && ksSleeve > 0.5) diffuseColor.rgb = uSleeve;
+  float ksLine = mix(0.128 - 0.25 * (ksSide - 0.27), -0.33, step(1.5, uCuffOn));
+  float ksPipe = ksSleeve * step(ksLine, vObjPos.y) * step(vObjPos.y, ksLine + 0.014);
+  if (uPipeOn > 0.5 && ksPipe > 0.5) diffuseColor.rgb = uPipe;
 `;
 const TRI_TILE = 0.12; // fabric swatch size on the garment: smaller = finer checks
 
@@ -647,6 +650,8 @@ function panelUniforms(mat) {
       uSleeve: { value: new THREE.Color() },
       uCuff: { value: new THREE.Color() },
       uCuffOn: { value: 1 },
+      uPipe: { value: new THREE.Color() },
+      uPipeOn: { value: 0 },
     };
   }
   return mat.userData.ks;
@@ -679,7 +684,7 @@ function installShader(mat, { tri, panel }) {
         .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;\nuniform vec3 uPanelOn;\nuniform vec3 uCollar;\nuniform vec3 uSleeve;\nuniform vec3 uCuff;\nuniform float uCuffOn;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;\nuniform vec3 uPanelOn;\nuniform vec3 uCollar;\nuniform vec3 uSleeve;\nuniform vec3 uCuff;\nuniform float uCuffOn;\nuniform vec3 uPipe;\nuniform float uPipeOn;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + SHIRT_PANEL_GLSL);
     }
   };
@@ -843,6 +848,8 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
             ks.uCuff.value.set(pc.cuffs || '#ffffff');
             // With long sleeves the cuff sits at the wrist, not at the short-sleeve hem.
             ks.uCuffOn.value = full ? 2 : 1;
+            ks.uPipeOn.value = pc.piping ? 1 : 0;
+            ks.uPipe.value.set(pc.piping || '#ffffff');
           }
         }
         mat.needsUpdate = true;
@@ -878,7 +885,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
       apply(tex);
     }
     return () => { dead = true; if (tex) tex.dispose(); };
-  }, [model, colour, pattern, patternSize, patternColour, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, pc.pocket, full]);
+  }, [model, colour, pattern, patternSize, patternColour, repeat, texUrl, hasPanels, pc.collar, pc.sleeves, pc.cuffs, pc.pocket, pc.piping, full]);
   return (
     <group position={[0, y, 0]} scale={[k * wide, k, k * wide]}>
       <primitive object={model} />
