@@ -57,6 +57,8 @@ export function cleanDesign(d, allowed = {}) {
         patternSize: pick(st.patternSize, ['Small', 'Medium', 'Large'], 'Medium'),
         patternColour: hex(st.patternColour) || '#ffffff',
         buttonStyle: /^(Round|Square)-(Small|Medium|Large)$/.test(st.buttonStyle) ? st.buttonStyle : 'Round-Medium',
+        zipStyle: pick(st.zipStyle, ['None', 'Metal', 'Plastic'], 'None'),
+        zipColour: hex(st.zipColour) || '#222222',
       },
     },
   };

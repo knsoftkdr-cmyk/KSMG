@@ -454,16 +454,60 @@ function ChefCoatModel({ colour, pattern }) {
   );
 }
 
+let ZIP_STYLE = 'None';
+let ZIP_COL = '#222222';
+function makeZip(root, style, col, yFrom, yTo) {
+  if (style === 'None') return [];
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const cen = box.getCenter(new THREE.Vector3());
+  const h = size.y, w = size.x;
+  const y0 = box.min.y + h * yFrom, y1 = box.min.y + h * yTo;
+  const ray = new THREE.Raycaster();
+  const dir = new THREE.Vector3(0, 0, -1);
+  const hit = (x, y) => {
+    ray.set(new THREE.Vector3(x, y, box.max.z + 1), dir);
+    const hs = ray.intersectObject(root, true);
+    return hs.length ? hs[0].point.z : null;
+  };
+  const mat = (c, metal) => new THREE.MeshStandardMaterial({ color: c, metalness: metal ? 0.9 : 0, roughness: metal ? 0.3 : 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const tape = mat(col, false);
+  const teeth = mat(style === 'Metal' ? '#c9ced6' : col, style === 'Metal');
+  const zw = w * 0.022, n = 24, seg = (y1 - y0) / n;
+  const out = [];
+  let top = null;
+  for (let i = 0; i < n; i++) {
+    const y = y0 + seg * (i + 0.5);
+    const z = hit(cen.x, y), zs = hit(cen.x + w * 0.1, y);
+    if (z === null || zs === null || z < zs - h * 0.02) { if (top) break; continue; }
+    const a = new THREE.Mesh(new THREE.BoxGeometry(zw, seg * 1.03, 0.004), tape);
+    a.position.set(cen.x, y, z + 0.002);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(zw * 0.35, seg * 1.03, 0.006), teeth);
+    b.position.set(cen.x, y, z + 0.004);
+    out.push(a, b);
+    top = { y, z };
+  }
+  if (top) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(zw * 1.5, h * 0.035, 0.008), mat(style === 'Metal' ? '#c9ced6' : col, style === 'Metal'));
+    p.position.set(cen.x, top.y, top.z + 0.008);
+    out.push(p);
+  }
+  return out;
+}
+
 function HiVisModel({ colour }) {
   const { scene } = useGLTF('/models/hivis/hivis.glb');
+  const zipStyle = ZIP_STYLE, zipCol = ZIP_COL, zr = [0.08, 0.9];
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.orig = o.material.map; } });
     const box = new THREE.Box3().setFromObject(m);
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
+    makeZip(m, zipStyle, zipCol, zr[0], zr[1]).forEach(z => m.add(z));
     return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
-  }, [scene]);
+  }, [scene, zipStyle, zipCol]);
   useEffect(() => {
     let tex = null;
     const col = new THREE.Color(colour);
@@ -510,6 +554,7 @@ function HiVisModel({ colour }) {
 
 function CoverallModel({ colour }) {
   const { scene } = useGLTF('/models/coverall/coverall.glb');
+  const zipStyle = ZIP_STYLE, zipCol = ZIP_COL, zr = [0.42, 0.88];
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => {
@@ -524,8 +569,9 @@ function CoverallModel({ colour }) {
     const box = new THREE.Box3().setFromObject(m);
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
+    makeZip(m, zipStyle, zipCol, zr[0], zr[1]).forEach(z => m.add(z));
     return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
-  }, [scene]);
+  }, [scene, zipStyle, zipCol]);
   useEffect(() => {
     let tex = null;
     const hx = parseInt(colour.replace('#', ''), 16);
@@ -994,7 +1040,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', patternSize = 'Medium', patternColour = '#ffffff' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -1006,6 +1052,8 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
   POCKET_NOW = pocket;
   BUTTON_NOW = buttonColour;
   BUTTON_STYLE = buttonStyle;
+  ZIP_STYLE = zipStyle;
+  ZIP_COL = zipColour;
   const girl = onSetShirt(logoPosGirl || logoPos);
 
   if (garment === 'Pair' || garment === 'Blazer') {

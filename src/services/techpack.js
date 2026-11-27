@@ -119,6 +119,13 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     line();
   }
 
+  if ((d.garment === 'Hi-vis jacket' || d.garment === 'Coverall') && st.zipStyle && st.zipStyle !== 'None') {
+    heading('Zip');
+    row('Zip type', st.zipStyle);
+    await chip('Zip colour', st.zipColour || '#222222', '');
+    line();
+  }
+
   // Colours
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Colours and fabric', L, y); y += 8;
   if (d.garment === 'Pair') {
