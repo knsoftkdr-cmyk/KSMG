@@ -637,7 +637,7 @@ const SHIRT_PANEL_GLSL = `
   else if (uPanelOn.z > 0.5 && ksCuff > 0.5) diffuseColor.rgb = uCuff;
   else if (uPanelOn.y > 0.5 && ksSleeve > 0.5) diffuseColor.rgb = uSleeve;
   float ksLine = mix(0.128 - 0.25 * (ksSide - 0.27), -0.33, step(1.5, uCuffOn));
-  float ksPipe = ksSleeve * step(ksLine, vObjPos.y) * step(vObjPos.y, ksLine + 0.014);
+  float ksPipe = ksSleeve * step(ksLine, vObjPos.y) * step(vObjPos.y, ksLine + 0.014) + (1.0 - step(1.5, uCuffOn)) * ksCollar * step(0.37, vObjPos.y) * step(vObjPos.y, 0.386) * step(0.035, vObjPos.z);
   if (uPipeOn > 0.5 && ksPipe > 0.5) diffuseColor.rgb = uPipe;
 `;
 const TRI_TILE = 0.12; // fabric swatch size on the garment: smaller = finer checks
