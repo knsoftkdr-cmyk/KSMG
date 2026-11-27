@@ -717,8 +717,11 @@ function makePockets(option) {
 }
 
 let BUTTON_NOW = '#f4f1e8';
-function makeButtons(col, root) {
+let BUTTON_STYLE = 'Round-Medium';
+function makeButtons(col, root, style = 'Round-Medium') {
     const ys = [0.2, 0.1, 0, -0.1, -0.2];
+  const [shape, sz] = style.split('-');
+  const r = sz === 'Small' ? 0.008 : sz === 'Large' ? 0.015 : 0.011;
   root.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
   const dir = new THREE.Vector3(0, 0, -1);
@@ -728,7 +731,7 @@ function makeButtons(col, root) {
     const hit = ray.intersectObject(root, true).find(h => !h.object.userData.part);
     if (hit) z = root.worldToLocal(hit.point.clone()).z + 0.006;
     const b = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.011, 0.011, 0.006, 20),
+            shape === 'Square' ? new THREE.BoxGeometry(r * 1.8, 0.006, r * 1.8) : new THREE.CylinderGeometry(r, r, 0.006, 20),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     );
     b.rotation.x = Math.PI / 2;
@@ -744,6 +747,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
   const full = !!panels && sleeve === 'Full';
   const pocketKind = pocket ? POCKET_NOW : '';
   const buttonNow = pocket ? BUTTON_NOW : '';
+  const buttonStyle = pocket ? BUTTON_STYLE : '';
   const { model, k } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -753,7 +757,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
     m.position.set(-c.x, -c.y, -c.z);
     
     if (pocket) makePockets(pocketKind).forEach(p => m.add(p));
-    if (pocket) makeButtons(buttonNow, m).forEach(b => m.add(b));
+    if (pocket) makeButtons(buttonNow, m, buttonStyle).forEach(b => m.add(b));
    
     if (full) {
       let body = null;
@@ -761,7 +765,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
       
     }
     return { model: m, k: height / size.y };
-    }, [scene, height, pocket, pocketKind, buttonNow, full]);
+    }, [scene, height, pocket, pocketKind, buttonNow, buttonStyle, full]);
 
   const pc = panels || {};
   const hasPanels = !!panels;
@@ -990,7 +994,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', patternSize = 'Medium', patternColour = '#ffffff' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', patternSize = 'Medium', patternColour = '#ffffff' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -1001,6 +1005,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
   const small = onSetShirt(logoPos);
   POCKET_NOW = pocket;
   BUTTON_NOW = buttonColour;
+  BUTTON_STYLE = buttonStyle;
   const girl = onSetShirt(logoPosGirl || logoPos);
 
   if (garment === 'Pair' || garment === 'Blazer') {

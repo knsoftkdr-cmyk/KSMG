@@ -56,6 +56,7 @@ export function cleanDesign(d, allowed = {}) {
         shirtPattern: pick(st.shirtPattern, ['Plain', 'Checks', 'Stripes'], 'Plain'),
         patternSize: pick(st.patternSize, ['Small', 'Medium', 'Large'], 'Medium'),
         patternColour: hex(st.patternColour) || '#ffffff',
+        buttonStyle: /^(Round|Square)-(Small|Medium|Large)$/.test(st.buttonStyle) ? st.buttonStyle : 'Round-Medium',
       },
     },
   };
