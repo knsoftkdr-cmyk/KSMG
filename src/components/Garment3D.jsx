@@ -763,6 +763,15 @@ function makePockets(option) {
     pk.position.set(x, 0.17, 0.136);
     pk.rotation.x = -0.12;
     pk.userData.part = 'pocket';
+    const pp = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(pocketShape(kind), { depth: 0.004, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+    );
+    pp.scale.set(1.14, 1.12, 1);
+    pp.position.z = -0.001;
+    pp.userData.part = 'pocketpipe';
+    pp.visible = false;
+    pk.add(pp);
     return pk;
   });
 }
@@ -829,6 +838,12 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
         const mat = o.material;
         const part = o.userData.part;
         if (part === 'button') return;
+        if (part === 'pocketpipe') {
+          o.visible = !!pc.piping;
+          if (pc.piping) { mat.map = null; mat.color.set(pc.piping); installShader(mat, { tri: false, panel: false }); }
+          mat.needsUpdate = true;
+          return;
+        }
         // Extra sleeve pieces take the sleeve (or cuff) panel colour when one is set.
         const own = part === 'cuff' ? (pc.cuffs || pc.sleeves) : part === 'sleeve' ? pc.sleeves : part === 'pocket' ? pc.pocket : '';
         if (own) {
