@@ -60,6 +60,8 @@ export function cleanDesign(d, allowed = {}) {
         zipStyle: pick(st.zipStyle, ['None', 'Metal', 'Plastic'], 'None'),
         zipColour: hex(st.zipColour) || '#222222',
         boysBottom: pick(st.boysBottom, ['Trousers', 'Shorts'], 'Trousers'),
+        girlsBottom: pick(st.girlsBottom, ['Skirt', 'Trousers'], 'Skirt'),
+        girlsBottom: pick(st.girlsBottom, ['Skirt', 'Trousers'], 'Skirt'),
       },
     },
   };
