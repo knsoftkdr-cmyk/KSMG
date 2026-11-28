@@ -23,7 +23,7 @@ const design = {
     shirtColour: '#7fb2e5', shirtTex: '/images/textures/oxford-001.jpg',
     pantColour: '#0a1330', pantTex: '',
         panels: { collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff', pocket: '#1f6b4a', piping: '#ff0000' },
-    style: { collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square', button: '#1a1a1a', shirtPattern: 'Checks', patternSize: 'Large', patternColour: '#7a1f2b', buttonStyle: 'Square-Large', zipStyle: 'Metal', zipColour: '#7a1f2b' },
+    style: { collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square', button: '#1a1a1a', shirtPattern: 'Checks', patternSize: 'Large', patternColour: '#7a1f2b', buttonStyle: 'Square-Large', zipStyle: 'Metal', zipColour: '#7a1f2b', boysBottom: 'Shorts' },
   },
 };
 
@@ -37,7 +37,7 @@ describe('share link', () => {
     expect(d.sizes.M).toBe(20);
     expect(d.sizes.XS).toBe(0);
         expect(d.extra.panels).toEqual({ collar: '#7a1f2b', sleeves: '', cuffs: '#ffffff', pocket: '#1f6b4a', piping: '#ff0000' });
-    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square', button: '#1a1a1a', shirtPattern: 'Checks', patternSize: 'Large', patternColour: '#7a1f2b', buttonStyle: 'Square-Large', zipStyle: 'Metal', zipColour: '#7a1f2b' });
+    expect(d.extra.style).toEqual({ collar: 'Mandarin (band)', sleeve: 'Full', pocket: 'Two square', button: '#1a1a1a', shirtPattern: 'Checks', patternSize: 'Large', patternColour: '#7a1f2b', buttonStyle: 'Square-Large', zipStyle: 'Metal', zipColour: '#7a1f2b', boysBottom: 'Shorts' });
     expect(d.extra.shirtTex).toBe('/images/textures/oxford-001.jpg');
   });
 
@@ -67,7 +67,7 @@ describe('share link', () => {
     expect(d.extra.shirtTex).toBe('');
     expect(d.extra.pantTex).toBe('');
     expect(d.extra.panels.collar).toBe('');
-    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half', pocket: 'Pointed', button: '#f4f1e8', shirtPattern: 'Plain', patternSize: 'Medium', patternColour: '#ffffff', buttonStyle: 'Round-Medium', zipStyle: 'None', zipColour: '#222222' });
+    expect(d.extra.style).toEqual({ collar: COLLAR_STYLES[0], sleeve: 'Half', pocket: 'Pointed', button: '#f4f1e8', shirtPattern: 'Plain', patternSize: 'Medium', patternColour: '#ffffff', buttonStyle: 'Round-Medium', zipStyle: 'None', zipColour: '#222222', boysBottom: 'Trousers' });
     expect(d.extra.other).toBeUndefined();
   });
 

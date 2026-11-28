@@ -59,6 +59,7 @@ export function cleanDesign(d, allowed = {}) {
         buttonStyle: /^(Round|Square)-(Small|Medium|Large)$/.test(st.buttonStyle) ? st.buttonStyle : 'Round-Medium',
         zipStyle: pick(st.zipStyle, ['None', 'Metal', 'Plastic'], 'None'),
         zipColour: hex(st.zipColour) || '#222222',
+        boysBottom: pick(st.boysBottom, ['Trousers', 'Shorts'], 'Trousers'),
       },
     },
   };
