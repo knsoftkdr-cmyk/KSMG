@@ -638,7 +638,8 @@ const SHIRT_PANEL_GLSL = `
   else if (uPanelOn.y > 0.5 && ksSleeve > 0.5) diffuseColor.rgb = uSleeve;
   float ksLine = mix(0.128 - 0.25 * (ksSide - 0.27), -0.33, step(1.5, uCuffOn));
   float ksPipe = ksSleeve * step(ksLine, vObjPos.y) * step(vObjPos.y, ksLine + 0.014) + (1.0 - step(1.5, uCuffOn)) * ksCollar * step(0.37, vObjPos.y) * step(vObjPos.y, 0.386) * step(0.035, vObjPos.z) + step(1.5, uCuffOn) * step(0.38, vObjPos.y) * step(ksSide, 0.17) * step(vObjPos.y, 0.4);
-  if (uPipeOn > 0.5 && ksPipe > 0.5) diffuseColor.rgb = uPipe;
+  float ksHem = step(abs(vObjPos.x), 0.26) * step(vObjPos.y, -0.40) * step(-0.46, vObjPos.y);
+  if (uPipeOn > 0.5 && (ksPipe > 0.5 || ksHem > 0.5)) diffuseColor.rgb = uPipe;
 `;
 const TRI_TILE = 0.12; // fabric swatch size on the garment: smaller = finer checks
 
@@ -1099,10 +1100,10 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                   <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} shorts={shorts} />
                   {logo(small)}
                 </MiniCanvas>
-                <MiniCanvas view={view} fabric={fabric} label="Girls: shirt and skirt">
+                <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
                     <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
-                    {girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
+                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore.glb" colour={pantColour} repeat={3} height={0.85} y={-0.1} wide={1.1} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>

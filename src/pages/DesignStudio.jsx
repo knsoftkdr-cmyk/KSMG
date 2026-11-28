@@ -435,6 +435,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
       `Shirt buttons: ${(BUTTON_COLOURS.find(x => x[1] === buttonColour) || ['', buttonColour])[0] || buttonColour}`,
       `Contrast panels: ${pl.length ? pl.join(', ') : 'none'}`,
       `Boys bottom: ${boysBottom}`,
+      `Girls bottom: ${girlsBottom}`,
     ];
   };
 
@@ -700,7 +701,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   </label>
                   <label className="ds-inline">Girls bottom
                     <select value={girlsBottom} onChange={e => setGirlsBottom(e.target.value)}>
-                      {['Skirt', 'Trousers'].map(b => <option key={b}>{b}</option>)}
+                      {['Skirt', 'Trousers', 'Pinafore'].map(b => <option key={b}>{b}</option>)}
                     </select>
                   </label>
                   <small className="ds-hint">Sleeve length and pocket show in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
@@ -1144,7 +1145,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                                 <div key={d.id}>
                                   <strong>{d.name}</strong>
                                   <Boundary><Suspense fallback={<p className="ds-note small">Loading 3D...</p>}>
-                                    <Garment3D garment={d.garment} colour={d.colour} pattern={d.pattern || 'Plain'} fabric={d.fabric} shirtPanels={e.panels} sleeve={(e.style || {}).sleeve || 'Half'} shirtColour={e.shirtColour || '#7fb2e5'} pantColour={e.pantColour || '#0a1330'} shirtTex={e.shirtTex || ''} pantTex={e.pantTex || ''} pocket={(e.style || {}).pocket || 'Pointed'} buttonColour={(e.style || {}).button || '#f4f1e8'} buttonStyle={(e.style || {}).buttonStyle || 'Round-Medium'} zipStyle={(e.style || {}).zipStyle || 'None'} zipColour={(e.style || {}).zipColour || '#222222'} shirtPattern={(e.style || {}).shirtPattern || 'Plain'} patternSize={(e.style || {}).patternSize || 'Medium'} patternColour={(e.style || {}).patternColour || '#ffffff'} shorts={(e.style || {}).boysBottom === 'Shorts'} />
+                                    <Garment3D garment={d.garment} colour={d.colour} pattern={d.pattern || 'Plain'} fabric={d.fabric} shirtPanels={e.panels} sleeve={(e.style || {}).sleeve || 'Half'} shirtColour={e.shirtColour || '#7fb2e5'} pantColour={e.pantColour || '#0a1330'} shirtTex={e.shirtTex || ''} pantTex={e.pantTex || ''} pocket={(e.style || {}).pocket || 'Pointed'} buttonColour={(e.style || {}).button || '#f4f1e8'} buttonStyle={(e.style || {}).buttonStyle || 'Round-Medium'} zipStyle={(e.style || {}).zipStyle || 'None'} zipColour={(e.style || {}).zipColour || '#222222'} shirtPattern={(e.style || {}).shirtPattern || 'Plain'} patternSize={(e.style || {}).patternSize || 'Medium'} patternColour={(e.style || {}).patternColour || '#ffffff'} shorts={(e.style || {}).boysBottom === 'Shorts'} girlsBottom={(e.style || {}).girlsBottom || 'Skirt'} />
                                   </Suspense></Boundary>
                                 </div>
                               );
