@@ -1072,7 +1072,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Skirt' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -1102,7 +1102,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 <MiniCanvas view={view} fabric={fabric} label="Girls: shirt and skirt">
                   <group scale={1.75} position={[0, 0.306, 0]}>
                     <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
-                    <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>
+                    {girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>

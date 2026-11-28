@@ -156,6 +156,7 @@ export default function DesignStudio() {
   const [buttonColour, setButtonColour] = useState('#f4f1e8');
   const [buttonStyle, setButtonStyle] = useState('Round-Medium');
   const [boysBottom, setBoysBottom] = useState('Trousers');
+  const [girlsBottom, setGirlsBottom] = useState('Skirt');
   const [zipStyle, setZipStyle] = useState('None');
   const [zipColour, setZipColour] = useState('#222222');
   const setPanel = (k, v) => setPanels(p => ({ ...p, [k]: v }));
@@ -235,7 +236,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom },
+    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -256,6 +257,7 @@ export default function DesignStudio() {
     setButtonStyle(/^(Round|Square)-(Small|Medium|Large)$/.test(st.buttonStyle) ? st.buttonStyle : 'Round-Medium');
     setZipStyle(['None', 'Metal', 'Plastic'].includes(st.zipStyle) ? st.zipStyle : 'None');
     setBoysBottom(st.boysBottom === 'Shorts' ? 'Shorts' : 'Trousers');
+    setGirlsBottom(st.girlsBottom === 'Trousers' ? 'Trousers' : 'Skirt');
     setZipColour(/^#[0-9a-f]{6}$/i.test(st.zipColour) ? st.zipColour : '#222222');
   };
 
@@ -283,7 +285,7 @@ export default function DesignStudio() {
 
   // Undo / redo
   const [hist, setHist] = useState({ list: [], i: -1 });
-  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom]);
+  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom]);
   useEffect(() => {
     const t = setTimeout(() => setHist(h => {
       if (h.i >= 0 && JSON.stringify(h.list[h.i]) === JSON.stringify(snap)) return h;
@@ -310,6 +312,7 @@ export default function DesignStudio() {
     if (s.buttonStyle) setButtonStyle(s.buttonStyle);
     if (s.zipStyle) setZipStyle(s.zipStyle);
     if (s.boysBottom) setBoysBottom(s.boysBottom);
+    if (s.girlsBottom) setGirlsBottom(s.girlsBottom);
     if (s.zipColour) setZipColour(s.zipColour);
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
@@ -695,6 +698,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       {['Trousers', 'Shorts'].map(b => <option key={b}>{b}</option>)}
                     </select>
                   </label>
+                  <label className="ds-inline">Girls bottom
+                    <select value={girlsBottom} onChange={e => setGirlsBottom(e.target.value)}>
+                      {['Skirt', 'Trousers'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
                   <small className="ds-hint">Sleeve length and pocket show in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
                 </div>
               )}
@@ -973,7 +981,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
