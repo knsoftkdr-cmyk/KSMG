@@ -97,7 +97,7 @@ const LOGO_POS = {
 
 const LOGO_START = { dx: 0, dy: 0, size: 32, rot: 0 };
 const NO_PANELS = { collar: '', sleeves: '', cuffs: '', pocket: '', piping: '' };
-const PANEL_PARTS = [['collar', 'Collar'], ['sleeves', 'Sleeves'], ['cuffs', 'Cuffs / sleeve hem'], ['pocket', 'Pocket'], ['piping', 'Piping (sleeve edge)']];
+const PANEL_PARTS = [['collar', 'Collar'], ['sleeves', 'Sleeves'], ['cuffs', 'Cuffs / sleeve hem'], ['pocket', 'Pocket'], ['piping', 'Piping and trim']];
 
 // One row of colour choices for a contrast panel ('' = same as the shirt).
 function PanelRow({ label, value, onChange }) {
