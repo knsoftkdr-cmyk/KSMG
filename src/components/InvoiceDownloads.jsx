@@ -31,7 +31,7 @@ export default function InvoiceDownloads({ enquiryId }) {
       <ul>
         {items.map(it => (
           <li key={it.id}>
-            <strong>Invoice {it.invoiceNumber}</strong> | {it.fileName}<br />
+            <strong>{String(it.invoiceNumber).toUpperCase().startsWith('PRO') ? 'Proforma invoice' : 'Invoice'} {it.invoiceNumber}</strong> | {it.fileName}<br />
             <small>Uploaded {new Date(it.createdAt).toLocaleString()}</small>{' '}
             <button type="button" className="btn ghost" onClick={() => open(it)}>Download</button>
           </li>
