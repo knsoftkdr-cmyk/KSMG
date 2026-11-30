@@ -157,6 +157,8 @@ export default function DesignStudio() {
   const [buttonStyle, setButtonStyle] = useState('Round-Medium');
   const [boysBottom, setBoysBottom] = useState('Trousers');
   const [girlsBottom, setGirlsBottom] = useState('Skirt');
+  const [hiddenG, setHiddenG] = useState([]);
+  useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
   const [zipStyle, setZipStyle] = useState('None');
   const [zipColour, setZipColour] = useState('#222222');
   const setPanel = (k, v) => setPanels(p => ({ ...p, [k]: v }));
@@ -622,7 +624,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               </label>
               <label>Garment
                 <select value={garment} onChange={e => changeGarment(e.target.value)}>
-                  {GARMENTS.map(g => <option key={g}>{g}</option>)}
+                  {GARMENTS.filter(g => !hiddenG.includes(g) || g === garment).map(g => <option key={g}>{g}</option>)}
                 </select>
               </label>
               <label>Fabric

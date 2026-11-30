@@ -20,6 +20,7 @@ import Staff from './pages/Staff.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Pricing from './pages/Pricing.jsx';
 import FabricsAdmin from './pages/FabricsAdmin.jsx';
+import TemplatesAdmin from './pages/TemplatesAdmin.jsx';
 import MyRequests from './pages/MyRequests.jsx';
 import MyDashboard from './pages/MyDashboard.jsx';
 import Credits from './pages/Credits.jsx';
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/admin/dashboard" element={<RequireRole roles={['sales', 'super_admin']}><Dashboard /></RequireRole>} />
           <Route path="/admin/pricing" element={<RequireRole roles={['product_manager', 'super_admin']}><Pricing /></RequireRole>} />
           <Route path="/admin/fabrics" element={<RequireRole roles={['product_manager', 'super_admin']}><FabricsAdmin /></RequireRole>} />
+          <Route path="/admin/templates" element={<RequireRole roles={['product_manager', 'super_admin']}><TemplatesAdmin /></RequireRole>} />
           <Route path="/admin/staff" element={<RequireRole roles={['super_admin']}><Staff /></RequireRole>} />
           <Route path="/my-requests" element={<MyRequests />} />
           <Route path="/my-dashboard" element={<MyDashboard />} />
