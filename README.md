@@ -50,7 +50,7 @@ roles, file storage).
 - Design Studio is conceptual only (not manufacturing patterns). Sports, corporate and some
   other garments have no 3D model yet.
 - Automated accessibility checks (Lighthouse) pass on the main pages; manual and screen reader testing
-  is not done. No automated tests yet.
+  is not done. Only a few automated tests exist (for example share links, in src/tests).
 - Lighthouse mobile (local build, Home): Performance 78.
 
 ## Next steps
