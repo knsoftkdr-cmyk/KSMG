@@ -85,6 +85,7 @@ export default function Dashboard() {
 
   const byStatus = STATUSES.map(s => [s, shown.filter(e => (e.status || 'New') === s).length]);
   const byIndustry = countBy(shown, e => e.industry);
+  const byLocation = countBy(shown, e => (e.location || '').trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
   const acceptedN = shown.filter(e => ACCEPTED.includes(e.status || 'New')).length;
   const quotedN = acceptedN + shown.filter(e => e.status === 'Quoted').length;
   const conversion = quotedN > 0 ? Math.round((acceptedN / quotedN) * 100) + '%' : '-';
@@ -120,6 +121,7 @@ export default function Dashboard() {
           <Bars title="By industry" rows={byIndustry} />
           <Bars title="Most requested products" rows={byProduct} />
           <Bars title="Requests per month" rows={byMonth} max={12} />
+          <Bars title="Enquiries by location" rows={byLocation} />
         </div>
       )}
     </section>
