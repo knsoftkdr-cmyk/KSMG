@@ -18,15 +18,16 @@ export default function Quote() {
   const { user, loading } = useAuth();
   const [products, setProducts] = useState([]);
   const design = readDesign(params.get('design') === '1');
+  const reorder = location.state?.reorder || null;
   const [f, setF] = useState({
     name: '', organisation: '', industry: design?.industry || '', email: '', phone: '',
-    productId: params.get('product') || '', quantity: design?.total > 0 ? String(design.total) : '',
-    location: '', neededBy: '', message: design?.text || '',
+    productId: params.get('product') || '', quantity: design?.total > 0 ? String(design.total) : (reorder?.quantity ? String(reorder.quantity) : ''),
+    location: reorder?.location || '', neededBy: '', message: design?.text || reorder?.message || '',
   });
   const [rfqId, setRfqId] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { getAll('products').then(setProducts); }, []);
+  useEffect(() => { getAll('products').then(list => { setProducts(list); if (reorder?.productName) { const p = list.find(x => x.name === reorder.productName); if (p) setF(old => old.productId ? old : { ...old, productId: p.id }); } }); }, []);
   useEffect(() => {
     if (user?.email) setF(old => (old.email ? old : { ...old, email: user.email }));
   }, [user]);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { myRequests, respondToQuote, respondToSample, myDispatches, confirmDelivery } from '../services/enquiries.js';
 import { useAuth } from '../services/auth.jsx';
 import PoUpload from '../components/PoUpload.jsx';
@@ -183,6 +183,7 @@ export default function MyRequests() {
   const [err, setErr] = useState('');
   const [dispatches, setDispatches] = useState([]);
   const uid = user?.id;
+  const navigate = useNavigate();
 
   const load = () => {
     myDispatches().then(setDispatches).catch(() => setDispatches([]));
@@ -267,7 +268,12 @@ export default function MyRequests() {
             )}
             {locked && !closed && !waitingSample && <PoUpload enquiryId={r.id} />}
                         <InvoiceDownloads enquiryId={r.id} />
-                                    {r.status === 'Delivered' && <FeedbackBox enquiryId={r.id} />}
+                                    {r.status === 'Delivered' && (
+              <div className="rfq-actions">
+                <button type="button" className="btn gold" onClick={() => navigate('/quote', { state: { reorder: { productName: r.productName, quantity: r.quantity, location: r.location, message: r.message } } })}>Reorder</button>
+              </div>
+            )}
+            {r.status === 'Delivered' && <FeedbackBox enquiryId={r.id} />}
           </div>
         );
       })}
