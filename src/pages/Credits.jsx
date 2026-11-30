@@ -7,7 +7,7 @@ const MODELS = [
   ['Scrubs Clothing', 'Marc Sawyer', 'https://sketchfab.com/whitewashstudio', 'top only, adapted'],
   ['Apron', 'Alexander Kurmanin', 'https://sketchfab.com/kurmanin', ''],
   ['Pink Gingham Circle Skirt', 'Digital Dressmaker', 'https://sketchfab.com/digitaldressmaker', 'adapted'],
-  ['Pinafore dress for kids', 'Mariia Moskvina', 'https://sketchfab.com/mariia89', 'adapted'],
+
   ['Double-Breasted Formal Blazer', 'SathwikBannu', 'https://sketchfab.com/sathwik.sai24', 'adapted'],
   ['The White Coat Chef', 'restore50', 'https://sketchfab.com/restore50', 'coat only, adapted'],
   ['high_visibilty_vest_1', 'ap-school', 'https://sketchfab.com/ap-school', 'adapted'],
