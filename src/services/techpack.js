@@ -108,6 +108,11 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     row('Button style', (st.buttonStyle || 'Round-Medium').replace('-', ', '));
     row('Boys bottom', st.boysBottom || 'Trousers');
     row('Girls bottom', st.girlsBottom || 'Skirt');
+    if (st.tieOn) {
+      row('Boys tie', st.tiePattern === 'Stripes' ? 'Stripes' : 'Plain');
+      await chip('Tie colour', st.tieColour || '#7a1f2b', '');
+      if (st.tiePattern === 'Stripes') await chip('Tie stripe colour', st.tieStripe || '#e8dcc0', '');
+    }
     if (st.shirtPattern && st.shirtPattern !== 'Plain' && !e.shirtTex) {
       row('Shirt pattern', `${st.shirtPattern}, ${st.patternSize || 'Medium'} size`);
       await chip('Pattern colour', st.patternColour || '#ffffff', '');
