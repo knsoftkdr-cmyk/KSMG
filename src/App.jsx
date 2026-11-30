@@ -1,34 +1,34 @@
-
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
-import Industries from './pages/Industries.jsx';
-import Products from './pages/Products.jsx';
-import ProductDetail from './pages/ProductDetail.jsx';
-import AddProduct from './pages/AddProduct.jsx';
-import Quote from './pages/Quote.jsx';
-import Enquiries from './pages/Enquiries.jsx';
-import Info from './pages/Info.jsx';
-import ContentPage from './pages/ContentPage.jsx';
-import IndustryDetail from './pages/IndustryDetail.jsx';
-import DesignStudio from './pages/DesignStudio.jsx';
-import DesignStudio3D from './pages/DesignStudio3D.jsx';
-import Login from './pages/Login.jsx';
-import Staff from './pages/Staff.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Pricing from './pages/Pricing.jsx';
-import FabricsAdmin from './pages/FabricsAdmin.jsx';
-import TemplatesAdmin from './pages/TemplatesAdmin.jsx';
-import MyRequests from './pages/MyRequests.jsx';
-import MyDashboard from './pages/MyDashboard.jsx';
-import Credits from './pages/Credits.jsx';
-import Brochure from './pages/Brochure.jsx';
-import Catalogue from './pages/Catalogue.jsx';
-import CatalogueSector from './pages/CatalogueSector.jsx';
 import RequireRole from './components/RequireRole.jsx';
 import { CONTENT } from './data/content.js';
+
+const Industries = lazy(() => import('./pages/Industries.jsx'));
+const Products = lazy(() => import('./pages/Products.jsx'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail.jsx'));
+const AddProduct = lazy(() => import('./pages/AddProduct.jsx'));
+const Quote = lazy(() => import('./pages/Quote.jsx'));
+const Enquiries = lazy(() => import('./pages/Enquiries.jsx'));
+const Info = lazy(() => import('./pages/Info.jsx'));
+const ContentPage = lazy(() => import('./pages/ContentPage.jsx'));
+const IndustryDetail = lazy(() => import('./pages/IndustryDetail.jsx'));
+const DesignStudio = lazy(() => import('./pages/DesignStudio.jsx'));
+const DesignStudio3D = lazy(() => import('./pages/DesignStudio3D.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Staff = lazy(() => import('./pages/Staff.jsx'));
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Pricing = lazy(() => import('./pages/Pricing.jsx'));
+const FabricsAdmin = lazy(() => import('./pages/FabricsAdmin.jsx'));
+const TemplatesAdmin = lazy(() => import('./pages/TemplatesAdmin.jsx'));
+const MyRequests = lazy(() => import('./pages/MyRequests.jsx'));
+const MyDashboard = lazy(() => import('./pages/MyDashboard.jsx'));
+const Credits = lazy(() => import('./pages/Credits.jsx'));
+const Brochure = lazy(() => import('./pages/Brochure.jsx'));
+const Catalogue = lazy(() => import('./pages/Catalogue.jsx'));
+const CatalogueSector = lazy(() => import('./pages/CatalogueSector.jsx'));
 
 // App only wires routes. Add a new page = new file in pages/ + one line here.
 export default function App() {
@@ -43,6 +43,7 @@ export default function App() {
        <a href="#main" className="skip" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
       <Navbar />
       <main id="main" tabIndex={-1}>
+        <Suspense fallback={<section className="wrap"><p>Loading...</p></section>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/industries" element={<Industries />} />
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/contact" element={<Info kind="contact" />} />
           <Route path="*" element={<Info kind="404" />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
     </>
