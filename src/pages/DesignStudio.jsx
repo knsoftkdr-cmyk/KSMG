@@ -157,6 +157,10 @@ export default function DesignStudio() {
   const [buttonStyle, setButtonStyle] = useState('Round-Medium');
   const [boysBottom, setBoysBottom] = useState('Trousers');
   const [girlsBottom, setGirlsBottom] = useState('Skirt');
+  const [tieOn, setTieOn] = useState(false);
+  const [tieColour, setTieColour] = useState('#7a1f2b');
+  const [tiePattern, setTiePattern] = useState('Stripes');
+  const [tieStripe, setTieStripe] = useState('#e8dcc0');
   const [hiddenG, setHiddenG] = useState([]);
   useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
   const [zipStyle, setZipStyle] = useState('None');
@@ -706,6 +710,28 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       {['Skirt', 'Trousers', 'Pinafore'].map(b => <option key={b}>{b}</option>)}
                     </select>
                   </label>
+                  <label className="ds-inline">Boys tie
+                    <select value={tieOn ? 'Yes' : 'None'} onChange={e => setTieOn(e.target.value === 'Yes')}>
+                      {['None', 'Yes'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  {tieOn && (
+                    <div className="ds-inline">
+                      <label>Tie pattern
+                        <select value={tiePattern} onChange={e => setTiePattern(e.target.value)}>
+                          {['Plain', 'Stripes'].map(b => <option key={b}>{b}</option>)}
+                        </select>
+                      </label>
+                      <label>Tie colour
+                        <input type="color" value={tieColour} onChange={e => setTieColour(e.target.value)} />
+                      </label>
+                      {tiePattern === 'Stripes' && (
+                        <label>Stripe colour
+                          <input type="color" value={tieStripe} onChange={e => setTieStripe(e.target.value)} />
+                        </label>
+                      )}
+                    </div>
+                  )}
                   <small className="ds-hint">Sleeve length and pocket show in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
                 </div>
               )}
@@ -984,7 +1010,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
