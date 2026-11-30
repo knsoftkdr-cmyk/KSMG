@@ -332,7 +332,7 @@ function SkirtModel({ colour, pattern }) {
 }
 
 function PinaforeModel({ colour, pattern }) {
-  const { scene } = useGLTF('/models/pinafore/pinafore.glb');
+  const { scene } = useGLTF('/models/pinafore/pinafore_v2.glb');
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -1140,7 +1140,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
                     <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
-                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore.glb" colour={pantColour} repeat={3} height={0.85} y={-0.1} wide={1.1} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
+                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v2.glb" colour={pantColour} repeat={3} height={1.05} y={-0.025} wide={1.05} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>
