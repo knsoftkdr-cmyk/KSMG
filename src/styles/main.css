@@ -826,7 +826,7 @@ main:focus { outline: none; }
   background:
     radial-gradient(900px 500px at 90% 0%,rgba(198,40,40,.14),transparent 65%),
     linear-gradient(180deg,rgba(10,19,48,.9) 0%,rgba(19,32,74,.86) 50%,rgba(10,19,48,.92) 100%),
-    url('/images/hero.png') center/cover fixed,
+    url('/images/hero.webp') center/cover fixed,
     #0a1330;
 }
 :root[data-theme=dark] .dark{background:rgba(255,255,255,.04)}

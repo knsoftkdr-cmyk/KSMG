@@ -33,7 +33,7 @@ export default function IndustryDetail() {
   return (
     <>
       <div className={`banner ${bdClass(slug)} ind-banner`}>
-        <img key={slug} className="ind-banner-img" src={`/images/banners/${slug}.png`} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} />
+        <img key={slug} className="ind-banner-img" src={`/images/banners/${slug}.webp`} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} />
         <div><h1>{ind.name}</h1><p>{TAG[slug] || ind.blurb}</p></div>
       </div>
       <section className="wrap">
@@ -42,7 +42,7 @@ export default function IndustryDetail() {
           {industryItems(slug).map((x, n) => (
             <div className="pc-card" key={x}>
               <div className="pc-img">
-                <img src={`/images/items/${slug}/${String(n + 1).padStart(2, '0')}.png`} alt={x} loading="lazy" onError={e => { e.currentTarget.style.display = 'none'; }} />
+                <img src={`/images/items/${slug}/${String(n + 1).padStart(2, '0')}.webp`} alt={x} loading="lazy" onError={e => { e.currentTarget.style.display = 'none'; }} />
               </div>
               <div className="pc-foot">
                 <span className="pc-ico"><IndIcon name={slug === 'food-agri' ? 'food' : slug} /></span>

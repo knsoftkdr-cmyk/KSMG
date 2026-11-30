@@ -95,7 +95,7 @@ export default function CatalogueSector() {
   return (
     <>
       <div className={`banner ${bdClass(slug)} ind-banner`}>
-        <img className="ind-banner-img" src={`/images/banners/${slug}.png`} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} />
+        <img className="ind-banner-img" src={`/images/banners/${slug}.webp`} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} />
         <div><h1>{ind.name}</h1><p>{ind.blurb}</p></div>
       </div>
 
