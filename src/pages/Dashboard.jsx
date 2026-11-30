@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { listEnquiries } from '../services/enquiries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 
-const STATUSES = ['New', 'In review', 'Quoted', 'Accepted', 'PO received', 'Closed'];
+const STATUSES = ['New', 'In review', 'Quoted', 'Accepted', 'Sample sent', 'Sample changes', 'Sample approved', 'PO received', 'In production', 'Quality check', 'Dispatched', 'Delivered', 'Closed'];
+const ACCEPTED = ['Accepted', 'Sample sent', 'Sample changes', 'Sample approved', 'PO received', 'In production', 'Quality check', 'Dispatched', 'Delivered'];
 const dayKey = t => new Date(t).toLocaleDateString('en-CA');
 
 function countBy(list, fn) {
@@ -84,6 +85,9 @@ export default function Dashboard() {
 
   const byStatus = STATUSES.map(s => [s, shown.filter(e => (e.status || 'New') === s).length]);
   const byIndustry = countBy(shown, e => e.industry);
+  const acceptedN = shown.filter(e => ACCEPTED.includes(e.status || 'New')).length;
+  const quotedN = acceptedN + shown.filter(e => e.status === 'Quoted').length;
+  const conversion = quotedN > 0 ? Math.round((acceptedN / quotedN) * 100) + '%' : '-';
   const byProduct = countBy(shown.filter(e => e.productName), e => e.productName);
   const byMonth = countBy(shown, e => dayKey(e.createdAt).slice(0, 7))
     .sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
@@ -104,6 +108,7 @@ export default function Dashboard() {
 
       <div className="dash-stats">
         <div className="card dash-card"><p className="stat-num">{shown.length}</p><p>Quote requests</p></div>
+        <div className="card dash-card"><p className="stat-num">{conversion}</p><p>Quote conversion</p></div>
         {byStatus.map(([s, n]) => (
           <div key={s} className="card dash-card"><p className="stat-num">{n}</p><p>{s}</p></div>
         ))}
@@ -111,7 +116,7 @@ export default function Dashboard() {
 
       {!badRange && (
         <div className="dash-grid">
-          <Bars title="By status" rows={byStatus} />
+          <Bars title="By status" rows={byStatus} max={13} />
           <Bars title="By industry" rows={byIndustry} />
           <Bars title="Most requested products" rows={byProduct} />
           <Bars title="Requests per month" rows={byMonth} max={12} />
