@@ -258,12 +258,12 @@ export default function DesignStudio() {
     setPocket(POCKET_STYLES.includes(st.pocket) ? st.pocket : 'Pointed');
     setButtonColour(/^#[0-9a-f]{6}$/i.test(st.button) ? st.button : '#f4f1e8');
     setShirtPattern(['Plain', 'Checks', 'Stripes'].includes(st.shirtPattern) ? st.shirtPattern : 'Plain');
-    setPatternSize(['Small', 'Medium', 'Large'].includes(st.patternSize) ? st.patternSize : 'Medium');
+    setPatternSize(['Small', 'Medium', 'Large'].includes(st.patternSize) ? st.patternSize : 'Medium')
     setPatternColour(/^#[0-9a-f]{6}$/i.test(st.patternColour) ? st.patternColour : '#ffffff');
     setButtonStyle(/^(Round|Square)-(Small|Medium|Large)$/.test(st.buttonStyle) ? st.buttonStyle : 'Round-Medium');
     setZipStyle(['None', 'Metal', 'Plastic'].includes(st.zipStyle) ? st.zipStyle : 'None');
     setBoysBottom(st.boysBottom === 'Shorts' ? 'Shorts' : 'Trousers');
-    setGirlsBottom(st.girlsBottom === 'Trousers' ? 'Trousers' : 'Skirt');
+    setGirlsBottom(['Trousers', 'Pinafore'].includes(st.girlsBottom) ? st.girlsBottom : 'Skirt');
     setTieOn(st.tieOn === true);
     setTieColour(/^#[0-9a-fA-F]{6}$/.test(st.tieColour) ? st.tieColour : '#7a1f2b');
     setTiePattern(st.tiePattern === 'Plain' ? 'Plain' : 'Stripes');
@@ -450,6 +450,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
       `Contrast panels: ${pl.length ? pl.join(', ') : 'none'}`,
       `Boys bottom: ${boysBottom}`,
       `Girls bottom: ${girlsBottom}`,
+      ...(tieOn ? [`Boys tie: ${tiePattern}, ${colourLabel(tieColour)}${tiePattern === 'Stripes' ? ', stripe ' + colourLabel(tieStripe) : ''}`] : []),
     ];
   };
 
