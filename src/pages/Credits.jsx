@@ -2,6 +2,7 @@ import usePageMeta from '../hooks/usePageMeta.js';
 
 const MODELS = [
   ['Shirt', 'eigenscene', 'https://sketchfab.com/eigenscene', ''],
+  ['Shirt (full sleeve version)', 'ap-school', 'https://sketchfab.com/ap-school', 'adapted'],
   ['Pants 1', 'neutralize', 'https://sketchfab.com/neutralize', ''],
   ['Labcoat', 'Mhanimations', 'https://sketchfab.com/Mhanimations', ''],
   ['Scrubs Clothing', 'Marc Sawyer', 'https://sketchfab.com/whitewashstudio', 'top only, adapted'],
