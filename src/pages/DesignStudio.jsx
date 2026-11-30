@@ -242,7 +242,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom },
+    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -264,6 +264,10 @@ export default function DesignStudio() {
     setZipStyle(['None', 'Metal', 'Plastic'].includes(st.zipStyle) ? st.zipStyle : 'None');
     setBoysBottom(st.boysBottom === 'Shorts' ? 'Shorts' : 'Trousers');
     setGirlsBottom(st.girlsBottom === 'Trousers' ? 'Trousers' : 'Skirt');
+    setTieOn(st.tieOn === true);
+    setTieColour(/^#[0-9a-fA-F]{6}$/.test(st.tieColour) ? st.tieColour : '#7a1f2b');
+    setTiePattern(st.tiePattern === 'Plain' ? 'Plain' : 'Stripes');
+    setTieStripe(/^#[0-9a-fA-F]{6}$/.test(st.tieStripe) ? st.tieStripe : '#e8dcc0');
     setZipColour(/^#[0-9a-f]{6}$/i.test(st.zipColour) ? st.zipColour : '#222222');
   };
 
@@ -291,7 +295,7 @@ export default function DesignStudio() {
 
   // Undo / redo
   const [hist, setHist] = useState({ list: [], i: -1 });
-  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom]);
+  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe]);
   useEffect(() => {
     const t = setTimeout(() => setHist(h => {
       if (h.i >= 0 && JSON.stringify(h.list[h.i]) === JSON.stringify(snap)) return h;
@@ -319,6 +323,10 @@ export default function DesignStudio() {
     if (s.zipStyle) setZipStyle(s.zipStyle);
     if (s.boysBottom) setBoysBottom(s.boysBottom);
     if (s.girlsBottom) setGirlsBottom(s.girlsBottom);
+    if (s.tieOn !== undefined) setTieOn(s.tieOn);
+    if (s.tieColour) setTieColour(s.tieColour);
+    if (s.tiePattern) setTiePattern(s.tiePattern);
+    if (s.tieStripe) setTieStripe(s.tieStripe);
     if (s.zipColour) setZipColour(s.zipColour);
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
