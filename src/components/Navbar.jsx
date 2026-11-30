@@ -24,7 +24,7 @@ export default function Navbar() {
   };
   return (
     <header className="nav">
-      <Link to="/" className="brand" onClick={close}><img src="/images/ksmg-logo.png" alt="KSMG Global Private Limited" /></Link>
+      <Link to="/" className="brand" onClick={close}><img src="/images/ksmg-logo.webp" alt="KSMG Global Private Limited" /></Link>
       <button className="menu" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
       <nav id="main-nav" aria-label="Main" className={open ? 'open' : ''} onClick={close}>
         <NavLink to="/" end>Home</NavLink>

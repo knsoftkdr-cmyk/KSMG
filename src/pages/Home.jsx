@@ -152,7 +152,7 @@ export default function Home() {
   </div>
   <div className="contact-grid">
     <div className="contact-info">
-      <img className="contact-logo" src="/images/ksmg-logo.png" alt="KSMG Global Private Limited" loading="lazy" />
+      <img className="contact-logo" src="/images/ksmg-logo.webp" alt="KSMG Global Private Limited" loading="lazy" />
       <ul className="contact-list">
         <li><b>Phone</b><a href="tel:+919896289628">+91 98-9628 9628</a></li>
         <li><b>Email</b><a href="mailto:pr@ksmgtextiles.com">info@ksmgtextiles.com</a></li>
