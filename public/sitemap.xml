@@ -18,6 +18,8 @@
   <url><loc>https://www.example.com/industries/facilities</loc></url>
   <url><loc>https://www.example.com/industries/specialised</loc></url>
   <url><loc>https://www.example.com/products</loc></url>
+  <url><loc>https://www.example.com/catalogue</loc></url>
+  <url><loc>https://www.example.com/brochure</loc></url>
   <url><loc>https://www.example.com/quote</loc></url>
   <url><loc>https://www.example.com/design-studio</loc></url>
   <url><loc>https://www.example.com/about</loc></url>
@@ -27,6 +29,12 @@
   <url><loc>https://www.example.com/quality</loc></url>
   <url><loc>https://www.example.com/sustainability</loc></url>
   <url><loc>https://www.example.com/bulk-orders</loc></url>
+  <url><loc>https://www.example.com/hospitality-uniforms</loc></url>
+  <url><loc>https://www.example.com/industrial-workwear</loc></url>
+  <url><loc>https://www.example.com/uniform-exporters</loc></url>
+  <url><loc>https://www.example.com/school-uniform-manufacturers</loc></url>
+  <url><loc>https://www.example.com/hospital-uniforms</loc></url>
+  <url><loc>https://www.example.com/corporate-uniforms</loc></url>
   <url><loc>https://www.example.com/samples</loc></url>
   <url><loc>https://www.example.com/export</loc></url>
   <url><loc>https://www.example.com/tenders</loc></url>

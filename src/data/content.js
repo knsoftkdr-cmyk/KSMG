@@ -24,6 +24,29 @@ export const CONTENT = {
       ['ISO 11612', 'Clothing protecting against heat and flame'], ['EN 13795', 'Surgical gowns and drapes']] },
     { h: 'Our commitment', p: 'We publish a certification or protective-performance claim only with valid supporting documents.' }] },
   sustainability: { title: 'Sustainability', intro: 'Our approach to responsible manufacturing.', notice: TBC, sections: [{ h: 'Practices and commitments', p: 'To be provided by the company.' }] },
+  'school-uniform-manufacturers': { title: 'School Uniform Manufacturers', intro: 'Uniforms for schools from preschool to senior secondary, and for colleges and universities.', notice: 'Company to confirm: capacity, prices and delivery times are not published until they are verified.', sections: [
+    { h: 'School garments we can make', list: ['Shirts, trousers, skirts, pinafores and tunics', 'Blazers, waistcoats and sweaters', 'Ties, belts, socks and scarves', 'Bags, jackets and rainwear', 'Sports house wear', 'Uniforms for teachers, administration and transport staff', 'Graduation wear for colleges and universities'] },
+    { h: 'Schools we serve', p: 'We take enquiries from CBSE, ICSE, IB, Cambridge, international and boarding schools, as well as colleges, universities and vocational institutes.' },
+    { h: 'Design and order', p: 'Try colours, fabrics and your school logo in the Design Studio, then send the design to us for technical review and a quotation.', cta: true }] },
+  'hospital-uniforms': { title: 'Hospital Uniforms & Scrubs', intro: 'Uniforms for hospitals, clinics and other healthcare teams.', notice: 'Company to confirm: capacity, prices and delivery times are not published until they are verified.', sections: [
+    { h: 'Healthcare garments we can make', list: ['Doctor coats and lab coats', 'Nurse scrubs and surgical theatre clothing', 'Dental, pharmacy, veterinary, physiotherapy and diagnostic uniforms', 'Hospital reception, administration and housekeeping wear', 'Ambulance and EMS uniforms', 'Patient gowns and maternity care wear', 'Medical college uniforms'] },
+    { h: 'About protective claims', p: 'We publish a protective or surgical performance claim only when we hold valid test evidence for that product.' },
+    { h: 'Ask for a quotation', p: 'Tell us the departments, sizes and quantities and our team will respond.', cta: true }] },
+  'corporate-uniforms': { title: 'Corporate Uniforms', intro: 'Uniforms and branded apparel for offices and service teams.', notice: 'Company to confirm: capacity, prices and delivery times are not published until they are verified.', sections: [
+    { h: 'Corporate garments we can make', list: ['Business suits, shirts, trousers and skirts', 'Formal and smart-casual wear', 'Reception and front desk uniforms', 'Customer support, sales, IT and BPO teams', 'Branded polo shirts', 'Jackets and sweatshirts', 'Event apparel'] },
+    { h: 'Branding', p: 'Share your logo and colours in the quote request. Logos must be ones you are authorised to use.' },
+    { h: 'Ask for a quotation', p: 'Tell us the teams, sizes and quantities and our team will respond.', cta: true }] },
+  'hospitality-uniforms': { title: 'Hospitality Uniforms', intro: 'Uniforms for hotels, restaurants, cafes and catering teams.', notice: 'Company to confirm: capacity, prices and delivery times are not published until they are verified.', sections: [
+    { h: 'Hospitality garments we can make', list: ['Concierge, bell staff and front desk uniforms', 'Housekeeping uniforms', 'Chef coats and chef hats', 'Aprons for kitchen, bakery and catering teams', 'Restaurant, cafe and barista uniforms', 'Banquet, resort, spa and cruise staff wear'] },
+    { h: 'Branding', p: 'Share your logo and colours in the quote request. Logos must be ones you are authorised to use.' },
+    { h: 'Ask for a quotation', p: 'Tell us the teams, sizes and quantities and our team will respond.', cta: true }] },
+  'industrial-workwear': { title: 'Industrial Workwear', intro: 'Workwear for factories, workshops, warehouses and field teams.', notice: 'Company to confirm: capacity, prices and delivery times are not published until they are verified.', sections: [
+    { h: 'Workwear we can make', list: ['Coveralls and boiler suits', 'High-visibility jackets and vests', 'Industrial shirts and trousers', 'Uniforms for factories, automotive workshops and engineering teams', 'Construction, warehouse and logistics wear', 'Mining, oil and gas, energy and solar teams'] },
+    { h: 'About protective claims', p: 'Flame-resistant, chemical-resistant and high-visibility claims are made only where verified, with valid test evidence for that product.' },
+    { h: 'Ask for a quotation', p: 'Tell us the work environment, sizes and quantities and our team will respond.', cta: true }] },
+  'uniform-exporters': { title: 'Uniform Exporters', intro: 'Enquiries from overseas buyers, schools, hospitals and distributors.', notice: 'Company to confirm: export markets, terms and distributor programme are not yet verified.', sections: [
+    { h: 'What to include in an export enquiry', list: ['Country and city of delivery', 'Products, sizes and quantities', 'Preferred currency and shipping terms', 'Packaging requirements', 'Any destination-country standards that apply'] },
+    { h: 'More details', p: 'See our Export and Distributors page for how to send an enquiry.', cta: true }] },
   'bulk-orders': { title: 'Bulk Orders', intro: 'Ordering for schools, hospitals, offices and other institutions.', sections: [
     { h: 'How it works', list: ['Send a quote request with products, sizes and quantities', 'Our sales team prepares costing and sends a quotation', 'You approve the quotation and, if needed, samples', 'Production, quality check, dispatch and delivery'] },
     { h: 'Ready to start?', cta: true }] },
