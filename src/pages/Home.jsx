@@ -87,7 +87,7 @@ export default function Home() {
       <div className="show-item" key={i.slug}>
         <Link to={`/industries/${i.slug}`} className="show-card" style={{ animationDelay: `${(n % 5) * 0.6}s` }}>
           {IMGS[n]
-            ? <img src={`/images/cards/${IMGS[n]}.jpg`} alt={i.name} loading="lazy" />
+            ? <img src={`/images/cards/${IMGS[n]}.webp`} alt={i.name} loading="lazy" />
             : <span className="show-ph" aria-hidden="true" />}
           <span className="show-cap"><strong>{i.name}</strong><small>{i.blurb}</small></span>
         </Link>
@@ -110,7 +110,7 @@ export default function Home() {
     </ul>
   </div>
   <div className="about-img">
-    <img src="/images/about-kids.jpg" alt="School students in KSMG uniforms" loading="lazy" />
+    <img src="/images/about-kids.webp" alt="School students in KSMG uniforms" loading="lazy" />
   </div>
 </section>
 
