@@ -91,7 +91,7 @@ const EMPTY_PQ = { mShirt: EMPTY_QTY, mPant: EMPTY_QTY, fShirt: EMPTY_QTY, fSkir
 
 const LOGO_POS = {
   Shirt: [118, 50], Pair: [118, 50], Trousers: [108, 28], Apron: [85, 80], Skirt: [105, 40], Pinafore: [84, 75],
-  Blazer: [120, 60], 'Scrub top': [116, 52], 'Lab coat': [118, 60], 'Chef coat': [118, 52],
+  Blazer: [120, 60], Jersey: [118, 50], 'Polo shirt': [118, 50], 'Scrub top': [116, 52], 'Lab coat': [118, 60], 'Chef coat': [118, 52],
   'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50], Tie: [100, 60],
 };
 
@@ -179,13 +179,14 @@ export default function DesignStudio() {
     if (g === 'Shirt') { setColour(shirtColour); setPattern(shirtPattern); }
     else if (g === 'Trousers') { setColour(pantColour); setPattern('Plain'); }
     else { setPattern('Plain'); }
-    if (g === 'Pair' || g === 'Tie') setMode('3d');
+    if (['Pair', 'Tie', 'Jersey', 'Polo shirt'].includes(g)) setMode('3d');
     setGarment(g);
   };
   const [mode, setMode] = useState('2d');
   const features = useFeatures();
   const threeOn = features.on.threeD;
   useEffect(() => { if (!threeOn) setMode('2d'); }, [threeOn]);
+  useEffect(() => { if (threeOn && ['Jersey', 'Polo shirt'].includes(garment)) setMode('3d'); }, [garment, threeOn]);
   const [logoPos, setLogoPos] = useState(LOGO_START);
   // Pair view: the girls shirt has its own logo position, set separately.
   const [logoPosGirl, setLogoPosGirl] = useState(LOGO_START);
@@ -1013,7 +1014,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             </div>
             <p className="ds-badge">Conceptual preview</p>
             <div className="ds-seg" role="group" aria-label="Preview type">
-              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} disabled={garment === 'Tie'} title={garment === 'Tie' ? '2D preview is not available for Tie' : undefined} onClick={() => setMode('2d')}>2D</button>
+              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} disabled={['Tie', 'Jersey', 'Polo shirt'].includes(garment)} title={['Tie', 'Jersey', 'Polo shirt'].includes(garment) ? '2D preview is not available for this garment' : undefined} onClick={() => setMode('2d')}>2D</button>
               {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
             </div>
           </div>

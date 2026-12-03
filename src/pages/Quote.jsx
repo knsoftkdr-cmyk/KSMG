@@ -22,7 +22,7 @@ export default function Quote() {
   const [f, setF] = useState({
     name: '', organisation: '', industry: design?.industry || '', email: '', phone: '',
     productId: params.get('product') || '', quantity: design?.total > 0 ? String(design.total) : (reorder?.quantity ? String(reorder.quantity) : ''),
-    location: reorder?.location || '', neededBy: '', message: design?.text || reorder?.message || '',
+    location: reorder?.location || '', neededBy: '', message: design?.text || reorder?.message || '', extra: '',
   });
   const [rfqId, setRfqId] = useState('');
   const [err, setErr] = useState('');
@@ -40,14 +40,16 @@ export default function Quote() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setErr('Please enter a valid email, like name@example.com.');
     if (f.phone.trim() && (digits.length < 8 || digits.length > 15)) return setErr('Phone number should have 8 to 15 digits.');
     if (f.name.trim().length > 100 || f.organisation.length > 150 || f.location.length > 150) return setErr('Name, organisation or location is too long.');
-    if (f.message.length > 5000) return setErr('Details can have at most 5000 characters.');
+    if ((f.message.length + f.extra.length) > 4900) return setErr('Details and extra addresses can have at most 4900 characters in total.');
     if (f.quantity && (!Number.isInteger(Number(f.quantity)) || Number(f.quantity) < 1 || Number(f.quantity) > 1000000)) return setErr('Quantity must be a whole number from 1 to 1,000,000.');
     if (f.neededBy && f.neededBy < new Date().toLocaleDateString('en-CA')) return setErr('Needed-by date cannot be in the past.');
     setErr('');
     setBusy(true);
     try {
       const p = products.find(x => x.id === f.productId);
-      const id = await submitEnquiry({ ...f, email }, p?.name || '', p?.id || '');
+      const { extra, ...rest } = f;
+      const msg = extra.trim() ? `${rest.message}\n\nAdditional delivery addresses:\n${extra.trim()}` : rest.message;
+      const id = await submitEnquiry({ ...rest, message: msg, email }, p?.name || '', p?.id || '');
       try { sessionStorage.removeItem('ksmg-design'); } catch { /* ignore */ }
       setRfqId(id);
     } catch {
@@ -110,6 +112,9 @@ export default function Quote() {
         </label>
         <label>Approximate quantity<input type="number" min="1" value={f.quantity} onChange={set('quantity')} /></label>
         <label>Delivery location (city, country)<input value={f.location} onChange={set('location')} /></label>
+        <label>Additional delivery addresses (optional, one per line with quantity)
+          <textarea rows="3" maxLength={1000} value={f.extra} onChange={set('extra')} placeholder="e.g. Vizag branch, 50 pieces" />
+        </label>
         <label>Needed by (date)<input type="date" value={f.neededBy} onChange={set('neededBy')} /></label>
         <label>Details (sizes, logo, other needs)<textarea rows="4" value={f.message} onChange={set('message')} /></label>
         {err && <p className="err" role="alert">{err}</p>}

@@ -13,6 +13,8 @@ export const MATERIALS = {
   Coverall:        { metres: 3.0, buttons: 0, zips: 1 },
   'Hi-vis jacket': { metres: 2.2, buttons: 0, zips: 1 },
   Gown:            { metres: 2.5, buttons: 0, zips: 1 },
+  Jersey:          { metres: 1.4, buttons: 0, zips: 0 },
+  'Polo shirt':    { metres: 1.5, buttons: 3, zips: 0 },
 };
 
 // Bigger sizes need more fabric (multiplier on the size M figure)

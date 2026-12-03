@@ -454,6 +454,52 @@ function ChefCoatModel({ colour, pattern }) {
   );
 }
 
+function SimpleGlbModel({ url, colour, pattern, repeat = 8, buttonName = '' }) {
+  const { scene } = useGLTF(url);
+  const { model, k, c } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
+  }, [scene]);
+  useEffect(() => {
+    let tex = null;
+    if (pattern === 'Stripes' || pattern === 'Checks') {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const x = cv.getContext('2d');
+      x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
+      if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
+      tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+    }
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      if (buttonName && o.material.name === buttonName) {
+        o.material.map = null;
+        o.material.color.set('#f4f1e8');
+        o.material.needsUpdate = true;
+        return;
+      }
+      o.material.map = tex;
+      o.material.color.set(tex ? '#ffffff' : colour);
+      o.material.needsUpdate = true;
+    });
+    return () => { if (tex) tex.dispose(); };
+  }, [model, colour, pattern, repeat, buttonName]);
+  return (
+    <group scale={k}>
+      <primitive object={model} position={[-c.x, -c.y, -c.z]} />
+    </group>
+  );
+}
+
 let ZIP_STYLE = 'None';
 let ZIP_COL = '#222222';
 function makeZip(root, style, col, yFrom, yTo) {
@@ -1190,6 +1236,10 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                               ? <ChefCoatModel colour={colour} pattern={pattern} />
                               : garment === 'Hi-vis jacket'
                                 ? <HiVisModel colour={colour} />
+                                : garment === 'Jersey'
+                                  ? <SimpleGlbModel url="/models/jersey/jersey.glb" colour={colour} pattern={pattern} repeat={8} />
+                                  : garment === 'Polo shirt'
+                                    ? <SimpleGlbModel url="/models/polo/polo.glb" colour={colour} pattern={pattern} repeat={8} buttonName="Button" />
                                 : garment === 'Gown'
                                   ? <GownModel colour={colour} />
                                   : garment === 'Tie'

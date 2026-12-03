@@ -43,6 +43,14 @@ export default function Navbar() {
                 <Link key={i.slug} to={`/industries/${i.slug}`}>{i.name}</Link>
               ))}
             </div>
+            <div className="mega-grid">
+              <Link to="/school-uniform-manufacturers">School uniform manufacturers</Link>
+              <Link to="/hospital-uniforms">Hospital uniforms and scrubs</Link>
+              <Link to="/corporate-uniforms">Corporate uniforms</Link>
+              <Link to="/hospitality-uniforms">Hospitality uniforms</Link>
+              <Link to="/industrial-workwear">Industrial workwear</Link>
+              <Link to="/uniform-exporters">Uniform exporters</Link>
+            </div>
             <Link to="/industries" className="mega-all">View all industries</Link>
           </div>
         </div>

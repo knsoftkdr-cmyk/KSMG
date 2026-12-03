@@ -65,7 +65,7 @@ export default function Home() {
         <div className="orbs">
           {ORBS.map(([img, to, label], i) => (
             <Link key={img} to={to} className={`orb o${i + 1}`} aria-label={label}>
-              <img src={`/images/orbs/${img}.jpg`} alt="" />
+              <img src={`/images/orbs/${img}.webp`} alt="" />
             </Link>
           ))}
         </div>
@@ -173,6 +173,12 @@ export default function Home() {
   </div>
 </section>
       
+      <section className="wrap cta">
+        <h2>Design your own uniform</h2>
+        <p>Try colours, fabrics, patterns and your logo in 2D and 3D, then send the design to us. This is a conceptual preview only. Our team reviews every design before quoting.</p>
+        <Link className="btn gold" to="/design-studio">Open the Design Studio</Link>
+      </section>
+
       <section className="wrap alt">
         <h2>Fabrics, quality and manufacturing</h2>
         <div className="grid">
