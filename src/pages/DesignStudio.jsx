@@ -17,6 +17,8 @@ import { estimate, setRates } from '../data/pricing.js';
 import { getSetting } from '../services/settings.js';
 import { useFeatures } from '../services/features.js';
 import GarmentArt from '../components/GarmentArt.jsx';
+import ShirtPhoto2D from '../components/ShirtPhoto2D.jsx';
+import Figure2D from '../components/Figure2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -191,6 +193,7 @@ export default function DesignStudio() {
   // Pair view: the girls shirt has its own logo position, set separately.
   const [logoPosGirl, setLogoPosGirl] = useState(LOGO_START);
   const [logoFor, setLogoFor] = useState('boy');
+  const [view2d, setView2d] = useState('boy');
   const editGirl = garment === 'Pair' && logoFor === 'girl';
   const editPos = editGirl ? logoPosGirl : logoPos;
   const setEditPos = editGirl ? setLogoPosGirl : setLogoPos;
@@ -1013,6 +1016,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <button type="button" title="Redo" aria-label="Redo" disabled={hist.i >= hist.list.length - 1} onClick={redo}>↷</button>
             </div>
             <p className="ds-badge">Conceptual preview</p>
+            {garment === 'Pair' && mode === '2d' && (
+              <div className="ds-seg" role="group" aria-label="2D figure">
+                <button type="button" aria-pressed={view2d === 'boy'} className={view2d === 'boy' ? 'on' : ''} onClick={() => setView2d('boy')}>Boys</button>
+                <button type="button" aria-pressed={view2d === 'girl'} className={view2d === 'girl' ? 'on' : ''} onClick={() => setView2d('girl')}>Girls</button>
+              </div>
+            )}
             <div className="ds-seg" role="group" aria-label="Preview type">
               <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} disabled={['Tie', 'Jersey', 'Polo shirt'].includes(garment)} title={['Tie', 'Jersey', 'Polo shirt'].includes(garment) ? '2D preview is not available for this garment' : undefined} onClick={() => setMode('2d')}>2D</button>
               {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
@@ -1023,8 +1032,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
-            <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
-              <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />
+            <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
+              {garment === 'Pair'
+                ? <Figure2D bottom={view2d === 'boy' ? boysBottom : girlsBottom} bottomColour={pantColour} shirt={{ colour: shirtColour, sleeve, pocket, panels, buttonColour, buttonStyle, pattern: shirtPattern, patternSize, patternColour, texture: shirtTex }} />
+                : garment === 'Shirt'
+                ? <ShirtPhoto2D colour={garment === 'Pair' ? shirtColour : colour} sleeve={garment === 'Pair' ? sleeve : 'Half'} pocket={pocket} panels={garment === 'Pair' ? panels : {}} buttonColour={buttonColour} buttonStyle={buttonStyle} pattern={garment === 'Pair' ? shirtPattern : pattern} patternSize={patternSize} patternColour={patternColour} texture={garment === 'Pair' ? shirtTex : ''} />
+                : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
               {logoUrl && logoOk !== 'bad' && (
                 <image href={logoUrl} x={lx + logoPos.dx} y={ly + logoPos.dy} width={logoPos.size} height={logoPos.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
                   transform={`rotate(${logoPos.rot || 0} ${lx + logoPos.dx + logoPos.size / 2} ${ly + logoPos.dy + logoPos.size / 2})`} />
