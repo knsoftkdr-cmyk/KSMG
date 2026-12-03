@@ -12,7 +12,8 @@ import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions } fro
 import { estimate, setRates } from '../data/pricing.js';
 import { getSetting } from '../services/settings.js';
 import { useFeatures } from '../services/features.js';
-import GarmentArt from '../components/GarmentArt.jsx';
+import GarmentArt, { PairArt } from '../components/GarmentArt.jsx';
+import { PAIR_VIEWBOX, SHIRT_AT } from '../data/pairArt.js';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -89,7 +90,7 @@ const EMPTY_QTY = { XS: 0, S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0 };
 const EMPTY_PQ = { mShirt: EMPTY_QTY, mPant: EMPTY_QTY, fShirt: EMPTY_QTY, fSkirt: EMPTY_QTY };
 
 const LOGO_POS = {
-  Shirt: [118, 50], Pair: [118, 50], Trousers: [108, 28], Apron: [85, 80], Skirt: [105, 40], Pinafore: [84, 75],
+  Shirt: [118, 50], Pair: [106, 58], Trousers: [108, 28], Apron: [85, 80], Skirt: [105, 40], Pinafore: [84, 75],
   Blazer: [120, 60], 'Scrub top': [116, 52], 'Lab coat': [118, 60], 'Chef coat': [118, 52],
   'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50],
 };
@@ -588,7 +589,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       ))}
                     </div>
                   </div>
-                  <small className="ds-hint">Sleeve length shows in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
+                  <small className="ds-hint">Sleeve length and the collar, sleeve and cuff colours show in 2D and 3D. The pictures show the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
                 </div>
               )}
             </>
@@ -803,9 +804,20 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
               <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} />
                         </Suspense></Boundary>
+          ) : garment === 'Pair' ? (
+            <svg viewBox={PAIR_VIEWBOX} role="img" className="ds-pair-svg"
+              aria-label={`Conceptual preview of the school set: ${sleeve.toLowerCase()} sleeve shirt with trousers for boys and a skirt for girls`}>
+              <PairArt shirtColour={shirtColour} shirtPattern={shirtPattern} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} sleeve={sleeve} panels={panels} />
+              {logoUrl && logoOk !== 'bad' && [['boy', logoPos], ['girl', logoPosGirl || logoPos]].map(([side, p]) => (
+                <g key={side} transform={`translate(${SHIRT_AT[side].x} ${SHIRT_AT[side].y}) scale(${SHIRT_AT[side].s})`}>
+                  <image href={logoUrl} x={lx + p.dx} y={ly + p.dy} width={p.size} height={p.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
+                    transform={`rotate(${p.rot || 0} ${lx + p.dx + p.size / 2} ${ly + p.dy + p.size / 2})`} />
+                </g>
+              ))}
+            </svg>
           ) : (
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
-              <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />
+              <GarmentArt garment={garment} colour={colour} stroke={strokeColour} pattern={pattern} />
               {logoUrl && logoOk !== 'bad' && (
                 <image href={logoUrl} x={lx + logoPos.dx} y={ly + logoPos.dy} width={logoPos.size} height={logoPos.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
                   transform={`rotate(${logoPos.rot || 0} ${lx + logoPos.dx + logoPos.size / 2} ${ly + logoPos.dy + logoPos.size / 2})`} />

@@ -10,6 +10,7 @@ import InvoiceUpload from '../components/InvoiceUpload.jsx';
 const EMAIL_EVENTS = {
   request_received: 'Request received', quote_sent: 'Quotation sent', sample_sent: 'Sample sent',
   invoice_uploaded: 'Invoice ready', dispatched: 'Dispatched', status_changed: 'Status update',
+  payment_received: 'Payment receipt',
 };
 
 function EmailLog({ items }) {

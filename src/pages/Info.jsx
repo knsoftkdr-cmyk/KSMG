@@ -68,18 +68,54 @@ export default function Info({ kind }) {
   if (kind === 'about') {
     return (
       <>
-      <section className="wrap narrow">
-        <h1>About us</h1>
-        <p><strong>Prasanna Reddy Garments</strong>, a brand of KSMG Global Private Limited, supplies uniforms to schools, hospitals, offices, hotels, factories and other institutions.</p>
-        {DETAILS.about
-          ? <p>{DETAILS.about}</p>
-          : <p className="info-notice">Company to confirm: the company profile (history, location, what is manufactured) has not been provided yet. No certifications, clients or capacity figures are published until they are verified.</p>}
-        <p>
-          <Link to="/industries" className="btn ghost">See industries</Link>{' '}
-          <Link to="/quote" className="btn gold">Request a quote</Link>
-        </p>
-      </section>
-      <CompanyVideo />
+        <section className="wrap about about-page">
+          <div className="about-text">
+            <span className="eyebrow">About us</span>
+            <h1>KSMG Global Private Limited</h1>
+            <p><strong>{DETAILS.brand}</strong> is a brand of {DETAILS.legalName}, a Hyderabad based textile company offering a complete range of uniform fabrics and garments for schools, corporate offices, hospitality and healthcare institutions.</p>
+            <p>From vibrant checks and classic stripes to rich plain shades and premium suitings, our collection is selected for comfort, durability and a smart, consistent look, wash after wash.</p>
+            {DETAILS.about && <p>{DETAILS.about}</p>}
+            <ul className="about-why">
+              <li><strong>Wide Range</strong><span>Checks, stripes, plains and suitings</span></li>
+              <li><strong>Lasting Quality</strong><span>Durable, colour-fast fabrics</span></li>
+              <li><strong>Custom Solutions</strong><span>Shades and designs for your institution</span></li>
+              <li><strong>Reliable Supply</strong><span>Bulk orders with timely delivery</span></li>
+            </ul>
+            <p className="about-cta">
+              <Link to="/quote" className="btn gold">Request a quote</Link>{' '}
+              <Link to="/design-studio" className="btn ghost">Design your uniform</Link>
+            </p>
+          </div>
+          <div className="about-img">
+            <img src="/images/about-kids.jpg" alt="School students in KSMG uniforms" loading="lazy" />
+          </div>
+        </section>
+
+        <section className="wrap why about-page-sec">
+          <div className="sec-head">
+            <span className="eyebrow">How we work</span>
+            <h2>From enquiry to delivery</h2>
+          </div>
+          <div className="why-grid">
+            <div className="why-card"><strong>1. Tell us what you need</strong><span>Send a quote request or design your uniform in our Design Studio.</span></div>
+            <div className="why-card"><strong>2. Quotation and sample</strong><span>Our sales team sends a quotation and, where needed, a sample for approval.</span></div>
+            <div className="why-card"><strong>3. Production and quality check</strong><span>Your order is made and every piece is checked before packing.</span></div>
+            <div className="why-card"><strong>4. Dispatch and tracking</strong><span>We dispatch with tracking and keep you updated by email at every step.</span></div>
+          </div>
+        </section>
+
+        <section className="wrap why about-page-sec">
+          <div className="sec-head">
+            <span className="eyebrow">Visit us</span>
+            <h2>Our offices in Hyderabad</h2>
+          </div>
+          <div className="why-grid three">
+            <div className="why-card"><strong>Uppal</strong><span>{ADDR_UPPAL}</span></div>
+            <div className="why-card"><strong>Kondapur</strong><span>{ADDR_KONDAPUR}</span></div>
+            <div className="why-card"><strong>Talk to us</strong><span><a href={PHONE_LINK}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></span></div>
+          </div>
+        </section>
+        <CompanyVideo />
       </>
     );
   }

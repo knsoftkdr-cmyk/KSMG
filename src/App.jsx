@@ -62,10 +62,7 @@ export default function App() {
           <Route path="/brochure" element={<Brochure />} />
           <Route path="/catalogue" element={<Catalogue />} />
           <Route path="/catalogue/:slug" element={<CatalogueSector />} />
-          <Route path="/credits" element={<Credits />} />
-          <Route path="/credits" element={<Credits />} />
-          <Route path="/credits" element={<Credits />} />
-          <Route path="/credits" element={<Credits />} />
+          <Route path="/about" element={<Info kind="about" />} />
           <Route path="/contact" element={<Info kind="contact" />} />
           <Route path="*" element={<Info kind="404" />} />
         </Routes>

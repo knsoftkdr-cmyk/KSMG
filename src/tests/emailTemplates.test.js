@@ -71,3 +71,24 @@ describe('buildEmail', () => {
     expect(() => buildEmail('nope', ctx)).toThrow();
   });
 });
+
+describe('payment_received email', () => {
+  const pctx = {
+    ...ctx,
+    payment: { amount: 9450, payment_id: 'pay_TEST123', method: 'upi', paid_at: '2026-12-11T06:30:00Z' },
+  };
+
+  it('works as a receipt with amount, invoice and payment ID', () => {
+    const m = buildEmail('payment_received', pctx);
+    expect(m.subject).toBe('Payment received for invoice KSMG/26-27/0045 (RFQ-2026-0015)');
+    expect(m.text).toContain('Rs 9,450.00');
+    expect(m.text).toContain('pay_TEST123');
+    expect(m.text).toContain('upi');
+    expect(m.html).toContain('11 Dec 2026');
+  });
+
+  it('needs a payment and an invoice', () => {
+    expect(() => buildEmail('payment_received', ctx)).toThrow(/payment/);
+    expect(() => buildEmail('payment_received', { ...pctx, invoice: null })).toThrow(/invoice/);
+  });
+});

@@ -15,6 +15,8 @@ export const COMPANY = {
 };
 
 export const EVENTS = ['request_received', 'quote_sent', 'sample_sent', 'invoice_uploaded', 'dispatched', 'status_changed'];
+// Sent by the razorpay function, not by send-email (no caller can trigger it directly).
+export const PAYMENT_EVENTS = ['payment_received'];
 
 // What the customer is told when sales moves the request to each status by hand.
 // 'New' is the starting status, so it never sends an email.
@@ -196,6 +198,30 @@ function content(event, ctx) {
       };
     }
 
+    case 'payment_received': {
+      const p = ctx.payment;
+      const inv = ctx.invoice;
+      return {
+        subject: `Payment received for invoice ${inv.invoice_number} (${rfq})`,
+        preheader: `We have received your payment of ${money(p.amount)}. Thank you.`,
+        lead: `Thank you. We have received your payment of ${money(p.amount)}.`,
+        paragraphs: [
+          'This email is your payment receipt. Please keep it for your records.',
+          'If you have any questions about this payment, simply reply to this email and quote the payment ID.',
+        ],
+        rows: [
+          ...base,
+          ['Invoice number', inv.invoice_number],
+          ['Amount paid', money(p.amount)],
+          ['Payment ID', p.payment_id],
+          ...(p.method ? [['Payment method', p.method]] : []),
+          ['Paid on', day(p.paid_at)],
+        ],
+        strongRow: 'Amount paid',
+        cta: 'View your order',
+      };
+    }
+
     case 'status_changed': {
       const status = e.status;
       const m = STATUS_MESSAGES[status];
@@ -291,6 +317,7 @@ export function buildEmail(event, ctx) {
   if (event === 'quote_sent' && !ctx.quote) throw new Error('quote_sent needs a quote.');
   if (event === 'dispatched' && !ctx.dispatch) throw new Error('dispatched needs a dispatch.');
   if (event === 'invoice_uploaded' && !ctx.invoice) throw new Error('invoice_uploaded needs an invoice.');
+  if (event === 'payment_received' && (!ctx.payment || !ctx.invoice)) throw new Error('payment_received needs a payment and an invoice.');
   if (event === 'status_changed' && !STATUS_MESSAGES[ctx.enquiry.status]) {
     throw new Error(`No customer email for status "${ctx.enquiry.status}".`);
   }

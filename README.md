@@ -50,6 +50,27 @@ Until the secrets are set the app keeps working; emails are logged as "Not sent"
 For a quick test before the domain is verified, Resend allows `EMAIL_FROM="KSMG <onboarding@resend.dev>"`,
 but then it only delivers to the email address of the Resend account owner.
 
+## Online payment (Razorpay)
+Sales enters the amount to collect when uploading an invoice (pre-filled with the accepted quote total
+including GST). The customer then sees **Pay ₹X now** under the invoice in My requests and pays through
+Razorpay Checkout (UPI, cards, net banking, wallets). The Edge Function `supabase/functions/razorpay`
+creates the order from the amount in the database, verifies the payment signature, confirms it with
+Razorpay, marks the invoice paid and emails a receipt. A webhook also confirms payments when the customer
+closes the browser too early.
+
+One-time setup:
+1. SQL editor: run `supabase/migrations/20261130000000_payments.sql`.
+2. Razorpay Dashboard in **Test mode** → Account & Settings → API Keys → generate a key.
+3. `npx supabase secrets set RAZORPAY_KEY_ID=rzp_test_xxx RAZORPAY_KEY_SECRET=xxx`
+4. Deploy (the webhook has no Supabase login, so JWT checking is done inside the function):
+   `npx supabase functions deploy razorpay --no-verify-jwt`, and redeploy `send-email` (it now shares `_shared/mailer.ts`).
+5. Webhook: Razorpay → Webhooks → Add: URL `https://<project-ref>.supabase.co/functions/v1/razorpay`,
+   events `payment.captured`, `payment.failed`, `order.paid`, a secret of your choice, then
+   `npx supabase secrets set RAZORPAY_WEBHOOK_SECRET=<that secret>`.
+
+Going live: complete Razorpay KYC, generate **live** keys, set them with step 3, create the webhook again in
+live mode (step 5). No code change is needed; payments made with test keys are marked "(test mode)".
+
 ## What works
 - Home, 15 industry pages with mega-menu, product catalogue (search, filter, add/edit/delete, multiple photos)
 - Request a Quote as RFQ (IDs like RFQ-2026-0001, status), Quote requests page
