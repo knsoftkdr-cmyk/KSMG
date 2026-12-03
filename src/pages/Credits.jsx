@@ -4,6 +4,8 @@ const MODELS = [
   ['Shirt', 'eigenscene', 'https://sketchfab.com/eigenscene', ''],
   ['Shirt (full sleeve version)', 'ap-school', 'https://sketchfab.com/ap-school', 'adapted'],
   ['Pants 1', 'neutralize', 'https://sketchfab.com/neutralize', ''],
+  ['Tshirt', 'Tabbuso', 'https://sketchfab.com/Tabbuso', 'simplified, used as the jersey'],
+  ['tshirt', 'aliabbas.827', 'https://sketchfab.com/aliabbas.827', 'compressed, used as the polo shirt'],
   ['Labcoat', 'Mhanimations', 'https://sketchfab.com/Mhanimations', ''],
   ['Scrubs Clothing', 'Marc Sawyer', 'https://sketchfab.com/whitewashstudio', 'top only, adapted'],
   ['Apron', 'Alexander Kurmanin', 'https://sketchfab.com/kurmanin', ''],
