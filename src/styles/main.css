@@ -1411,3 +1411,8 @@ html, body { max-width: 100%; overflow-x: clip; }
 }
 
 .credits-page { padding-top: 32px; }
+
+/* 3D: single figure (Boys / Girls switch) fills the box */
+.g3d-pair:has(> .g3d-half:only-child){grid-template-columns:1fr}
+.g3d-pair:has(> .g3d-half:only-child) .g3d-half{height:560px}
+@media(max-width:600px){.g3d-pair:has(> .g3d-half:only-child) .g3d-half{height:440px}}

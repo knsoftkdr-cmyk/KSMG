@@ -48,6 +48,24 @@ export async function deleteDesign(id) {
   if (error) throw error;
 }
 
+export async function uploadPattern(file) {
+  const { data: u } = await supabase.auth.getUser();
+  const uid = u?.user?.id;
+  if (!uid) throw new Error('Not logged in');
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!['dxf', 'pdf'].includes(ext)) throw new Error('Only DXF or PDF files are allowed');
+  const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from('design-patterns').upload(path, file, { contentType: ext === 'pdf' ? 'application/pdf' : 'application/octet-stream' });
+  if (error) throw error;
+  return { path, name: file.name };
+}
+
+export async function patternLink(path) {
+  const { data, error } = await supabase.storage.from('design-patterns').createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 export async function uploadLogo(blobUrl) {
   const { data: u } = await supabase.auth.getUser();
   const uid = u?.user?.id;

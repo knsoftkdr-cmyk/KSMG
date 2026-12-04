@@ -18,8 +18,9 @@ const SPOT = {
   shorts: [55, WAIST_Y - 4, 90],
   skirt: [29, WAIST_Y - 12, 140],
   pinafore: [60, 40, 80],
+  blazer: [25, 6, 150],
 };
-const ASPECT = { trousers: 88 / 204, shorts: 894 / 1115, skirt: 993 / 1109, pinafore: 738 / 1231 };
+const ASPECT = { trousers: 88 / 204, shorts: 894 / 1115, skirt: 993 / 1109, pinafore: 738 / 1231, blazer: 1093 / 1205 };
 
 function Piece({ name, colour }) {
   const [url, setUrl] = useState('');
@@ -60,23 +61,50 @@ function Piece({ name, colour }) {
 
 // Trousers / shorts / skirt: shirt tucked in (cut at the waist, bottom drawn over).
 // Pinafore: drawn over the shirt.
-export default function Figure2D({ bottom = 'Trousers', bottomColour, shirt = {} }) {
+function Tie({ colour, pattern, stripe }) {
+  const c = okHex(colour) ? colour : '#7a1f2b';
+  const s = okHex(stripe) ? stripe : '#e8dcc0';
+  const knot = 'M93.5 29 H102.5 L104 37 H92 Z';
+  const body = 'M92.5 37 H103.5 L108 100 L98 110 L88 100 Z';
+  return (
+    <g>
+      <defs><clipPath id="tie-clip"><path d={body} /></clipPath></defs>
+      <path d={body} fill={c} />
+      {pattern === 'Stripes' && (
+        <g clipPath="url(#tie-clip)" stroke={s} strokeWidth="2.5">
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
+            <line key={i} x1="84" y1={36 + i * 8} x2="112" y2={22 + i * 8} />
+          ))}
+        </g>
+      )}
+      <path d={body} fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="0.8" />
+      <path d={knot} fill={c} stroke="rgba(0,0,0,0.45)" strokeWidth="0.8" />
+      <path d={knot} fill="rgba(0,0,0,0.18)" />
+    </g>
+  );
+}
+
+export default function Figure2D({ bottom = 'Trousers', bottomColour, shirt = {}, tie = {}, blazer = {} }) {
   const lower = bottom.toLowerCase();
   const name = SPOT[lower] ? lower : 'trousers';
   const tuck = name !== 'pinafore';
   const hw = { trousers: 40, shorts: 40, skirt: 36 }[name] || 36;
   const T = WAIST_Y - 24;
   const hx = { trousers: 56, shorts: 66, skirt: 58 }[name] || 56;
-  const pts = `0,0 200,0 200,340 ${200 - hx},340 ${200 - hx},${WAIST_Y} ${hx},${WAIST_Y} ${hx},340 0,340`;
+  const pts = blazer.on
+    ? `80,0 120,0 120,${WAIST_Y} 80,${WAIST_Y}`
+    : `0,0 200,0 200,340 ${200 - hx},340 ${200 - hx},${WAIST_Y} ${hx},${WAIST_Y} ${hx},340 0,340`;
   return (
     <g>
-      {tuck && <defs><clipPath id="tuck-clip"><polygon points={pts} /></clipPath></defs>}
-      <g clipPath={tuck ? 'url(#tuck-clip)' : undefined}>
+      {(tuck || blazer.on) && <defs><clipPath id="tuck-clip"><polygon points={pts} /></clipPath></defs>}
+      <g clipPath={tuck || blazer.on ? 'url(#tuck-clip)' : undefined}>
         <g transform={`translate(${SHIRT_T.x} ${SHIRT_T.y}) scale(${SHIRT_T.s})`}>
           <ShirtPhoto2D {...shirt} />
         </g>
       </g>
+      {tie.on && <g transform="translate(2 0)"><Tie colour={tie.colour} pattern={tie.pattern} stripe={tie.stripe} /></g>}
       <Piece name={name} colour={bottomColour} />
+      {blazer.on && <Piece name="blazer" colour={blazer.colour} />}
     </g>
   );
 }

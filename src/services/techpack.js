@@ -134,6 +134,14 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
     line();
   }
 
+  // Pattern file (name only; the file stays private in storage)
+  if (e.patternFile && e.patternFile.name) {
+    heading('Pattern file');
+    row('File name', String(e.patternFile.name).slice(0, 80));
+    row('Storage', 'Saved privately with this design. Ask the KSMG team for the file.');
+    line();
+  }
+
   // Colours
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Colours and fabric', L, y); y += 8;
   if (d.garment === 'Pair') {

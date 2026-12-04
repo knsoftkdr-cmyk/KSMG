@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, useGLTF } from '@react-three/drei';
+import { OrbitControls, ContactShadows, useGLTF, Float } from '@react-three/drei';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BODY, garmentSvg } from '../data/garmentArt.js';
@@ -964,6 +964,26 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
     </group>
   );
 }
+function GirlShirtGlb({ url, colour, height = 0.65, y = 0.225, wide = 1 }) {
+  const { scene } = useGLTF(url);
+  const { model, k } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; } });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    m.position.set(-c.x, -c.y, -c.z);
+    return { model: m, k: height / size.y };
+  }, [scene, height]);
+  useEffect(() => {
+    model.traverse(o => { if (o.isMesh) { o.material.color.set(colour); o.material.needsUpdate = true; } });
+  }, [model, colour]);
+  return (
+    <group position={[0, y, 0]} scale={[k * wide, k, k * wide]}>
+      <primitive object={model} />
+    </group>
+  );
+}
 function SchoolShirtModel({ colour, pattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff', texUrl = '', panels = null, sleeve = 'Half' }) {
   return (
     <group scale={2.6}>
@@ -1120,11 +1140,134 @@ function ViewSwitch({ view, setView }) {
   );
 }
 
+// Grey studio room: floor, walls, ceiling and light panels.
+function StudioRoom() {
+  const panel = { color: '#ffffff', toneMapped: false };
+  return (
+    <group>
+      <mesh position={[0, 3.7, 0]}>
+        <boxGeometry args={[24, 10, 24]} />
+        <meshStandardMaterial color="#b4b6ba" roughness={1} side={THREE.BackSide} />
+      </mesh>
+      <mesh position={[-3.2, 8.65, -1]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[3.6, 3.6]} /><meshBasicMaterial {...panel} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[3.2, 8.65, -1]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[3.6, 3.6]} /><meshBasicMaterial {...panel} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 8.65, 3.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[3.6, 3.6]} /><meshBasicMaterial {...panel} side={THREE.DoubleSide} /></mesh>
+    </group>
+  );
+}
+
+// Smaller grey studio room so the ceiling light panels show at the top.
+function StudioRoom2() {
+  const panel = { color: '#ffffff', toneMapped: false, side: THREE.DoubleSide };
+  const ys = 2.58;
+  return (
+    <group>
+      <mesh position={[0, 0.665, -2]}>
+        <boxGeometry args={[60, 3.85, 20]} />
+        <meshBasicMaterial attach="material-0" color="#b9bbbf" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-1" color="#b9bbbf" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-2" color="#8f9195" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-3" color="#d6d7da" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-4" color="#c4c6ca" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-5" color="#c4c6ca" side={THREE.BackSide} />
+      </mesh>
+      <mesh position={[-1.9, ys, -1.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[2.2, 2.2]} /><meshBasicMaterial {...panel} /></mesh>
+      <mesh position={[1.9, ys, -1.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[2.2, 2.2]} /><meshBasicMaterial {...panel} /></mesh>
+      <mesh position={[0, ys, -5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[2.2, 2.2]} /><meshBasicMaterial {...panel} /></mesh>
+    </group>
+  );
+}
+
+// Tall, big grey studio room with ceiling light panels (far back, so they show at the top).
+function StudioRoom3() {
+  const glow = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  const panel = { color: '#ffffff', toneMapped: false, side: THREE.DoubleSide };
+  const gl = { map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, opacity: 0.35 };
+  const spots = [[-3.5, -6], [3.5, -6], [0, -9]];
+  return (
+    <group>
+      <mesh position={[0, 1.57, -5]}>
+        <boxGeometry args={[60, 5.66, 30]} />
+        <meshBasicMaterial attach="material-0" color="#b9bbbf" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-1" color="#b9bbbf" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-2" color="#8f9195" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-3" color="#d6d7da" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-4" color="#c4c6ca" side={THREE.BackSide} />
+        <meshBasicMaterial attach="material-5" color="#c4c6ca" side={THREE.BackSide} />
+      </mesh>
+      {spots.map(([x, z]) => (
+        <group key={x + '_' + z}>
+          <mesh position={[x, 4.38, z]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[3.6, 3.6]} /><meshBasicMaterial {...panel} /></mesh>
+          <mesh position={[x, 4.34, z]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[8, 8]} /><meshBasicMaterial {...gl} /></mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+// Dark soft oval shadow on the floor under the floating garment.
+function ShadowBlob() {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(0,0,0,0.95)');
+    g.addColorStop(0.45, 'rgba(0,0,0,0.6)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(tex2(c));
+  }, []);
+  return (
+    <mesh position={[0, -1.24, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.05, 0.6, 1]}>
+      <planeGeometry args={[2, 2]} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+const tex2 = c => c;
+
+// Soft light glow: halos under the ceiling panels and a light pool on the floor.
+function Glows() {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  const m = { map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide };
+  return (
+    <group>
+      
+      <mesh position={[-1.9, 2.55, -1.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[5, 5]} /><meshBasicMaterial {...m} opacity={0.35} /></mesh>
+      <mesh position={[1.9, 2.55, -1.5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[5, 5]} /><meshBasicMaterial {...m} opacity={0.35} /></mesh>
+      <mesh position={[0, 2.55, -5]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[5, 5]} /><meshBasicMaterial {...m} opacity={0.35} /></mesh>
+    </group>
+  );
+}
+
 // Scene pieces shared by every preview: ground shadow and the fabric look.
 function StageExtras({ fabric, shadows }) {
   return (
     <>
-      <ContactShadows position={[0, -1.25, 0]} opacity={0.42} scale={8} blur={2.8} far={3} resolution={512} color="#1c2340" />
+      <StudioRoom3 />
+      <ShadowBlob />
       <FabricRig fabric={fabric} shadows={shadows} />
     </>
   );
@@ -1156,7 +1299,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Skirt', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -1179,14 +1322,14 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
           <div className="g3d-pair">
             {garment === 'Pair' ? (
               <>
-                <MiniCanvas view={view} fabric={fabric} label="Boys: shirt and trousers">
+                <MiniCanvas view={view} fabric={fabric} label="Boys: shirt and trousers" hide={only === 'girl'}>
                   <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} shorts={shorts} tie={tie} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                   {logo(small)}
                 </MiniCanvas>
-                <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'}>
+                <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'} hide={only === 'boy'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
-                    <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} pattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} pocket repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
-                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v2.glb" colour={pantColour} repeat={3} height={1.05} y={-0.025} wide={1.05} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>}
+                    <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.65} y={0.225} wide={0.8} />
+                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v2.glb" colour={pantColour} repeat={3} height={1.05} y={-0.025} wide={1.05} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>
@@ -1217,7 +1360,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
         <div className="g3d" role="img" aria-label={`3D preview of ${garment}. Use the Front, Back and Side buttons to change the view.`}>
           <Canvas shadows gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 5.4], fov: 40 }} dpr={[1, 2]}>
             <StudioLights shadows />
-            <Suspense fallback={null}>
+            <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8}>
               {garment === 'Shirt'
                 ? <SchoolShirtModel colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} texUrl={shirtTex} panels={shirtPanels} sleeve={sleeve} />
                 : /trouser|pant/i.test(garment)
@@ -1248,9 +1391,9 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                                     ? <CoverallModel colour={colour} />
                                     : <Garment garment={garment} colour={colour} pattern={pattern} />}
               {logo()}
-            </Suspense>
+            </group></Float></Suspense>
             <StageExtras fabric={fabric} shadows />
-            <OrbitControls ref={controls} enablePan screenSpacePanning zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10} />
+            <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10} />
             <CameraRig view={view} controls={controls} dist={5.4} />
           </Canvas>
         </div>
@@ -1261,9 +1404,10 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
   );
 }
 
-function MiniCanvas({ view, fabric, label, children }) {
+function MiniCanvas({ view, fabric, label, hide = false, children }) {
   const controls = useRef();
   const [move, setMove] = useState(false);
+  if (hide) return null;
   return (
     <div className="g3d g3d-half" role="img" aria-label={`3D preview: ${label}`}>
       {label && <span className="g3d-label">{label}</span>}
@@ -1273,7 +1417,7 @@ function MiniCanvas({ view, fabric, label, children }) {
       </button>
       <Canvas gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 6], fov: 40 }} dpr={[1, 2]}>
         <StudioLights />
-        <Suspense fallback={null}>{children}</Suspense>
+        <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.4, 0]}>{children}</group></Float></Suspense>
         <StageExtras fabric={fabric} />
         <OrbitControls
           ref={controls}
@@ -1283,11 +1427,32 @@ function MiniCanvas({ view, fabric, label, children }) {
           dampingFactor={0.12}
           minDistance={1.5}
           maxDistance={10}
-          mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
+          minPolarAngle={1.38} maxPolarAngle={1.72} mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
           touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         />
         <CameraRig view={view} controls={controls} />
       </Canvas>
     </div>
   );
+}
+
+
+// One garment for the 3D garment picker (default colours).
+export function CarouselItem({ garment }) {
+  const navy = '#0a1330';
+  if (garment === 'Pair') return <SchoolSet shirtColour="#7fb2e5" pantColour={navy} />;
+  if (garment === 'Apron') return <ApronModel colour={navy} pattern="Plain" />;
+  if (garment === 'Skirt') return <SkirtModel colour={navy} pattern="Plain" />;
+  if (garment === 'Pinafore') return <PinaforeModel colour={navy} pattern="Plain" />;
+  if (garment === 'Blazer') return <BlazerSchoolModel colour={navy} height={1.9} y={0} wide={1} />;
+  if (garment === 'Scrub top' || garment === 'Salon wear') return <ScrubTopModel colour="#2a8f8a" pattern="Plain" />;
+  if (garment === 'Lab coat') return <LabCoatModel colour="#ffffff" pattern="Plain" />;
+  if (garment === 'Chef coat') return <ChefCoatModel colour="#ffffff" pattern="Plain" />;
+  if (garment === 'Coverall') return <CoverallModel colour="#1f4e8c" />;
+  if (garment === 'Hi-vis jacket') return <HiVisModel colour="#e8c300" />;
+  if (garment === 'Gown') return <GownModel colour={navy} />;
+  if (garment === 'Tie') return <TieModel colour="#7a1f2b" />;
+  if (garment === 'Jersey') return <SimpleGlbModel url="/models/jersey/jersey.glb" colour="#c62828" pattern="Plain" repeat={8} />;
+  if (garment === 'Polo shirt') return <SimpleGlbModel url="/models/polo/polo.glb" colour="#1f4e8c" pattern="Plain" repeat={8} buttonName="Button" />;
+  return null;
 }

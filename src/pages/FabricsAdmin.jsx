@@ -3,7 +3,7 @@ import usePageMeta from '../hooks/usePageMeta.js';
 import { FABRIC_SPECS, FABRIC_FIELDS } from '../data/fabrics.js';
 import { getSetting, saveSetting } from '../services/settings.js';
 
-const FIELDS = [...FABRIC_FIELDS, ['good', 'Good for'], ['supplier', 'Supplier'], ['availability', 'Availability']];
+const FIELDS = [...FABRIC_FIELDS, ['good', 'Good for'], ['supplier', 'Supplier'], ['availability', 'Availability'], ['stock', 'Stock (metres)']];
 const NAMES = Object.keys(FABRIC_SPECS);
 
 const typical = n => {

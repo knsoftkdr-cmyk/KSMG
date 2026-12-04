@@ -7,7 +7,7 @@ import { submitEnquiry } from '../services/enquiries.js';
 import { INDUSTRIES } from '../data/industries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { useAuth } from '../services/auth.jsx';
-import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions, uploadLogo } from '../services/designs.js';
+import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions, uploadLogo, uploadPattern, patternLink } from '../services/designs.js';
 import Measurements from '../components/Measurements.jsx';
 import { validateDesign } from '../data/validate.js';
 import { suggestColours, nearestKey, averageColour } from '../data/colourSuggest.js';
@@ -22,6 +22,7 @@ import Figure2D from '../components/Figure2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
+const GarmentCarousel = lazy(() => import('../components/GarmentCarousel.jsx'));
 const COLOURS = [
   ['Navy', '#0a1330'], ['White', '#ffffff'], ['Sky blue', '#7fb2e5'], ['Grey', '#8b8f98'],
   ['Maroon', '#7a1f2b'], ['Green', '#1f6b4a'], ['Black', '#1a1a1a'], ['Khaki', '#b8a77a'],
@@ -158,11 +159,30 @@ export default function DesignStudio() {
   const [buttonColour, setButtonColour] = useState('#f4f1e8');
   const [buttonStyle, setButtonStyle] = useState('Round-Medium');
   const [boysBottom, setBoysBottom] = useState('Trousers');
-  const [girlsBottom, setGirlsBottom] = useState('Skirt');
+  const [girlsBottom, setGirlsBottom] = useState('Pinafore');
+  const [patternFile, setPatternFile] = useState(null);
+  const [patBusy, setPatBusy] = useState(false);
+  const [patMsg, setPatMsg] = useState('');
+  const onPattern = async e => {
+    const input = e.target;
+    const f = input.files && input.files[0];
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { setPatMsg('File is too big. Please use a file under 10 MB.'); input.value = ''; return; }
+    setPatBusy(true); setPatMsg('');
+    try { const r = await uploadPattern(f); setPatternFile(r); setPatMsg('Pattern file uploaded.'); }
+    catch (err) { setPatMsg(err?.message === 'Not logged in' ? 'Please log in to upload a pattern file.' : (err?.message || 'Could not upload the file.')); }
+    setPatBusy(false); input.value = '';
+  };
+  const openPattern = async () => {
+    try { window.open(await patternLink(patternFile.path), '_blank', 'noopener'); }
+    catch { setPatMsg('Could not open the file.'); }
+  };
   const [tieOn, setTieOn] = useState(false);
   const [tieColour, setTieColour] = useState('#7a1f2b');
   const [tiePattern, setTiePattern] = useState('Stripes');
   const [tieStripe, setTieStripe] = useState('#e8dcc0');
+  const [blazerOn, setBlazerOn] = useState(false);
+  const [blazerColour, setBlazerColour] = useState('#0a1330');
   const [hiddenG, setHiddenG] = useState([]);
   useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
   const [zipStyle, setZipStyle] = useState('None');
@@ -194,6 +214,7 @@ export default function DesignStudio() {
   const [logoPosGirl, setLogoPosGirl] = useState(LOGO_START);
   const [logoFor, setLogoFor] = useState('boy');
   const [view2d, setView2d] = useState('boy');
+  const [picked, setPicked] = useState(false);
   const editGirl = garment === 'Pair' && logoFor === 'girl';
   const editPos = editGirl ? logoPosGirl : logoPos;
   const setEditPos = editGirl ? setLogoPosGirl : setLogoPos;
@@ -246,7 +267,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe },
+    patternFile, panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -254,7 +275,7 @@ export default function DesignStudio() {
     if (e.pantColour) setPantColour(e.pantColour);
     setPantTex(e.pantTex || '');
     setPanels({ ...NO_PANELS, ...(e.panels || {}) });
-    setMeas(e.meas || {});
+    setMeas(e.meas || {}); setPatternFile(e.patternFile || null);
     if (e.logoUrl) { setLogoUrl(e.logoUrl); setLogoOk(true); setLogoPos({ ...LOGO_START, ...(e.logoPos || {}) }); setLogoPosGirl({ ...LOGO_START, ...(e.logoPosGirl || e.logoPos || {}) }); } else { setLogoUrl(''); }
     const st = e.style || {};
     setCollarStyle(COLLAR_STYLES.includes(st.collar) ? st.collar : COLLAR_STYLES[0]);
@@ -570,6 +591,20 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
     setLogoUrl(URL.createObjectURL(f));
     setMsg('');
 }
+  if (features.ready && threeOn && !picked && !params.get('share')) {
+    const list = GARMENTS.filter(g => !hiddenG.includes(g));
+    return (
+      <section className="ds">
+        <div className="ds-head">
+          <h1>Choose your garment</h1>
+          <p className="ds-note">Use the arrows, then click the garment in the middle to start designing it.</p>
+        </div>
+        <Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading garments…</div>}>
+          <GarmentCarousel garments={list} start={list.indexOf(garment)} onPick={g => { changeGarment(g); setMode('3d'); setPicked(true); }} />
+        </Suspense>
+      </section>
+    );
+  }
   if (features.ready && !features.on.classic) {
     return (
       <section className="wrap narrow">
@@ -619,6 +654,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             )}
           </div>
         )}
+        {threeOn && <button type="button" className="btn ghost" onClick={() => setPicked(false)}>Change garment</button>}
         <p className="ds-note"><strong>Conceptual preview only.</strong> This is not a manufacturing-ready pattern. Our team reviews every design before quoting. Fabric options are to be confirmed by the company.</p>
       </div>
 
@@ -650,8 +686,15 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 </select>
                 <small className="ds-hint">In 3D, the fabric changes how the cloth surface looks: cotton is matte with a visible weave, polyester is smoother with a slight sheen.</small>
               </label>
+              {(() => {
+                const st = parseFloat(String((fabricOwn && fabricOwn[fabric] && fabricOwn[fabric].stock) || '').replace(/[^0-9.]/g, ''));
+                if (Number.isNaN(st)) return null;
+                const need = mats ? mats.fabricMetres : 0;
+                const label = st <= 0 ? 'Out of stock' : need > st ? 'Not enough stock' : st < need * 2 ? 'Low stock' : 'In stock';
+                return <p className="ds-note small" role="status" style={{ background: label === 'In stock' ? '#e3f4e8' : label === 'Low stock' ? '#fff4d6' : '#fbe1e1', borderColor: 'transparent' }}><strong>{label}</strong> ({st} m available{need ? `, this order needs about ${need} m` : ''})</p>;
+              })()}
               {fspec ? (
-                <div className="ds-fabric" aria-live="polite">
+                <div><details className="ds-fabric"><summary>Fabric details (GSM, weave, care)</summary><div>
                   <div className="ds-fabric-head">
                     <strong>{fabric}</strong>
                     <span className={fspec.confirmed ? 'ds-tag ok' : 'ds-tag'}>{fspec.confirmed ? 'KSMG specification' : 'Typical values'}</span>
@@ -663,6 +706,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                     ))}
                   </dl>
                   {!fspec.confirmed && <small className="ds-hint">Final GSM, composition and finish are confirmed by our team with the quotation.</small>}
+                  </div></details>
                 </div>
               ) : (
                 <p className="ds-hint">Our sales team will suggest the right fabric for your use.</p>
@@ -688,63 +732,79 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       {POCKET_STYLES.map(p => <option key={p}>{p}</option>)}
                     </select>
                   </label>
-                  <div className="ds-inline">
-                    <span>Buttons</span>
-                    <div className="ds-swatches ds-swatches-sm">
-                      {BUTTON_COLOURS.map(([n, c]) => (
-                        <button key={c} type="button" title={n} aria-label={'Buttons ' + n} aria-pressed={buttonColour === c}
-                          className={buttonColour === c ? 'sw on' : 'sw'} style={{ background: c }} onClick={() => setButtonColour(c)} />
-                      ))}
-                      <label className="sw-pick" title="Pick any colour">
-                        <span aria-hidden="true">+</span>
-                        <input type="color" value={buttonColour} aria-label="Pick any button colour" onChange={e => setButtonColour(e.target.value)} />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="ds-inline">
-                    <label>Button shape
-                      <select value={buttonStyle.split('-')[0]} onChange={e => setButtonStyle(e.target.value + '-' + buttonStyle.split('-')[1])}>
-                        {['Round', 'Square'].map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </label>
-                    <label>Button size
-                      <select value={buttonStyle.split('-')[1]} onChange={e => setButtonStyle(buttonStyle.split('-')[0] + '-' + e.target.value)}>
-                        {['Small', 'Medium', 'Large'].map(s => <option key={s}>{s}</option>)}
-                      </select>
-                    </label>
-                  </div>
-                  <label className="ds-inline">Boys trousers
-                    <select value={boysBottom} onChange={e => setBoysBottom(e.target.value)}>
-                      {['Trousers', 'Shorts'].map(b => <option key={b}>{b}</option>)}
-                    </select>
-                  </label>
-                  <label className="ds-inline">Girls bottom
-                    <select value={girlsBottom} onChange={e => setGirlsBottom(e.target.value)}>
-                      {['Skirt', 'Trousers', 'Pinafore'].map(b => <option key={b}>{b}</option>)}
-                    </select>
-                  </label>
-                  <label className="ds-inline">Boys tie
-                    <select value={tieOn ? 'Yes' : 'None'} onChange={e => setTieOn(e.target.value === 'Yes')}>
-                      {['None', 'Yes'].map(b => <option key={b}>{b}</option>)}
-                    </select>
-                  </label>
-                  {tieOn && (
+                                    <details className="ds-fabric">
+                    <summary>Buttons (colour, shape, size)</summary>
                     <div className="ds-inline">
-                      <label>Tie pattern
-                        <select value={tiePattern} onChange={e => setTiePattern(e.target.value)}>
-                          {['Plain', 'Stripes'].map(b => <option key={b}>{b}</option>)}
+                      <span>Colour</span>
+                      <div className="ds-swatches ds-swatches-sm">
+                        {BUTTON_COLOURS.map(([n, c]) => (
+                          <button key={c} type="button" title={n} aria-label={'Buttons ' + n} aria-pressed={buttonColour === c}
+                            className={buttonColour === c ? 'sw on' : 'sw'} style={{ background: c }} onClick={() => setButtonColour(c)} />
+                        ))}
+                        <label className="sw-pick" title="Pick any colour">
+                          <span aria-hidden="true">+</span>
+                          <input type="color" value={buttonColour} aria-label="Pick any button colour" onChange={e => setButtonColour(e.target.value)} />
+                        </label>
+                      </div>
+                    </div>
+                    <div className="ds-inline">
+                      <label>Shape
+                        <select value={buttonStyle.split('-')[0]} onChange={e => setButtonStyle(e.target.value + '-' + buttonStyle.split('-')[1])}>
+                          {['Round', 'Square'].map(s => <option key={s}>{s}</option>)}
                         </select>
                       </label>
-                      <label>Tie colour
-                        <input type="color" value={tieColour} onChange={e => setTieColour(e.target.value)} />
+                      <label>Size
+                        <select value={buttonStyle.split('-')[1]} onChange={e => setButtonStyle(buttonStyle.split('-')[0] + '-' + e.target.value)}>
+                          {['Small', 'Medium', 'Large'].map(s => <option key={s}>{s}</option>)}
+                        </select>
                       </label>
-                      {tiePattern === 'Stripes' && (
-                        <label>Stripe colour
-                          <input type="color" value={tieStripe} onChange={e => setTieStripe(e.target.value)} />
-                        </label>
-                      )}
                     </div>
-                  )}
+                  </details>
+                  <details className="ds-fabric">
+                    <summary>Bottoms, tie and blazer</summary>
+                    <label className="ds-inline">Boys trousers
+                      <select value={boysBottom} onChange={e => setBoysBottom(e.target.value)}>
+                        {['Trousers', 'Shorts'].map(b => <option key={b}>{b}</option>)}
+                      </select>
+                    </label>
+                    <label className="ds-inline">Girls bottom
+                      <select value={girlsBottom} onChange={e => setGirlsBottom(e.target.value)}>
+                        {['Skirt', 'Trousers', 'Pinafore'].map(b => <option key={b}>{b}</option>)}
+                      </select>
+                    </label>
+                    <label className="ds-inline">Tie
+                      <select value={tieOn ? 'Yes' : 'None'} onChange={e => setTieOn(e.target.value === 'Yes')}>
+                        {['None', 'Yes'].map(b => <option key={b}>{b}</option>)}
+                      </select>
+                    </label>
+                    {tieOn && (
+                      <div className="ds-inline">
+                        <label>Pattern
+                          <select value={tiePattern} onChange={e => setTiePattern(e.target.value)}>
+                            {['Plain', 'Stripes'].map(b => <option key={b}>{b}</option>)}
+                          </select>
+                        </label>
+                        <label>Colour
+                          <input type="color" value={tieColour} onChange={e => setTieColour(e.target.value)} />
+                        </label>
+                        {tiePattern === 'Stripes' && (
+                          <label>Stripe
+                            <input type="color" value={tieStripe} onChange={e => setTieStripe(e.target.value)} />
+                          </label>
+                        )}
+                      </div>
+                    )}
+                    <label className="ds-inline">Blazer (2D preview)
+                      <select value={blazerOn ? 'Yes' : 'None'} onChange={e => setBlazerOn(e.target.value === 'Yes')}>
+                        {['None', 'Yes'].map(b => <option key={b}>{b}</option>)}
+                      </select>
+                    </label>
+                    {blazerOn && (
+                      <label className="ds-inline">Blazer colour
+                        <input type="color" value={blazerColour} onChange={e => setBlazerColour(e.target.value)} />
+                      </label>
+                    )}
+                  </details>
                   <small className="ds-hint">Sleeve length and pocket show in 3D. The 3D model shows the classic collar; the collar style you pick goes on the tech pack and quotation.</small>
                 </div>
               )}
@@ -957,6 +1017,13 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   <small className="ds-hint">In 3D the logo is printed onto the cloth and follows its curves.</small>
                 </div>
               )}
+              <div className="ds-field">
+                <span>Pattern file (DXF or PDF, max 10 MB)</span>
+                <input type="file" accept=".dxf,.pdf" disabled={patBusy} onChange={onPattern} />
+                {patBusy && <small className="ds-hint">Uploading...</small>}
+                {patternFile && <small className="ds-hint">File: {patternFile.name} <button type="button" className="ds-link-btn" onClick={openPattern}>Open</button> <button type="button" className="ds-link-btn" onClick={() => setPatternFile(null)}>Remove</button></small>}
+                {patMsg && <small className="ds-hint" role="status">{patMsg}</small>}
+              </div>
               <label>Decoration
                 <select value={decoration} onChange={e => setDecoration(e.target.value)}>
                   {DECORATION.map(d => <option key={d}>{d}</option>)}
@@ -1016,7 +1083,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <button type="button" title="Redo" aria-label="Redo" disabled={hist.i >= hist.list.length - 1} onClick={redo}>↷</button>
             </div>
             <p className="ds-badge">Conceptual preview</p>
-            {garment === 'Pair' && mode === '2d' && (
+            {garment === 'Pair' && (
               <div className="ds-seg" role="group" aria-label="2D figure">
                 <button type="button" aria-pressed={view2d === 'boy'} className={view2d === 'boy' ? 'on' : ''} onClick={() => setView2d('boy')}>Boys</button>
                 <button type="button" aria-pressed={view2d === 'girl'} className={view2d === 'girl' ? 'on' : ''} onClick={() => setView2d('girl')}>Girls</button>
@@ -1029,12 +1096,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
               {garment === 'Pair'
-                ? <Figure2D bottom={view2d === 'boy' ? boysBottom : girlsBottom} bottomColour={pantColour} shirt={{ colour: shirtColour, sleeve, pocket, panels, buttonColour, buttonStyle, pattern: shirtPattern, patternSize, patternColour, texture: shirtTex }} />
+                ? <Figure2D bottom={view2d === 'boy' ? boysBottom : girlsBottom} bottomColour={pantColour} blazer={{ on: blazerOn, colour: blazerColour }} tie={{ on: tieOn, colour: tieColour, pattern: tiePattern, stripe: tieStripe }} shirt={{ colour: shirtColour, sleeve, pocket, panels, buttonColour, buttonStyle, pattern: shirtPattern, patternSize, patternColour, texture: shirtTex }} />
                 : garment === 'Shirt'
                 ? <ShirtPhoto2D colour={garment === 'Pair' ? shirtColour : colour} sleeve={garment === 'Pair' ? sleeve : 'Half'} pocket={pocket} panels={garment === 'Pair' ? panels : {}} buttonColour={buttonColour} buttonStyle={buttonStyle} pattern={garment === 'Pair' ? shirtPattern : pattern} patternSize={patternSize} patternColour={patternColour} texture={garment === 'Pair' ? shirtTex : ''} />
                 : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
