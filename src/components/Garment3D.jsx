@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, useGLTF, Float } from '@react-three/drei';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -333,6 +333,13 @@ function SkirtModel({ colour, pattern }) {
 
 function PinaforeModel({ colour, pattern }) {
   const { scene } = useGLTF('/models/pinafore/pinafore_v2.glb');
+  scene.traverse(o => {
+    if (o.isMesh && o.material && !o.material.normalMap) {
+      o.material.normalMap = wrinkleMap();
+      o.material.normalScale = new THREE.Vector2(0.35, 0.35);
+      o.material.needsUpdate = true;
+    }
+  });
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -669,6 +676,47 @@ function CoverallModel({ colour }) {
   );
 }
 
+
+// Soft fabric wrinkles (normal map made in code, tiles without seams).
+let WRINKLE = null;
+function wrinkleMap() {
+  if (WRINKLE) return WRINKLE;
+  const n = 256, T = Math.PI * 2;
+  const h = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const u = x / n, v = y / n;
+      h[y * n + x] =
+        Math.sin(T * (3 * u + 0.4 * Math.sin(T * 2 * v))) * 0.5 +
+        Math.sin(T * (4 * v + 0.3 * Math.sin(T * 3 * u))) * 0.3 +
+        Math.sin(T * (5 * (u + v))) * 0.2;
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(n, n);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = h[y * n + ((x + 1) % n)] - h[y * n + ((x - 1 + n) % n)];
+      const dy = h[((y + 1) % n) * n + x] - h[((y - 1 + n) % n) * n + x];
+      let nx = -dx * 1.2, ny = -dy * 1.2, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      nx /= l; ny /= l; nz /= l;
+      const i = (y * n + x) * 4;
+      img.data[i] = (nx * 0.5 + 0.5) * 255;
+      img.data[i + 1] = (ny * 0.5 + 0.5) * 255;
+      img.data[i + 2] = (nz * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  WRINKLE = t;
+  return t;
+}
 
 // ---- School shirt panels (collar / sleeves / cuffs) -------------------------
 // The school shirt models are one mesh, normalised to about -0.5..0.5 in
@@ -1115,6 +1163,27 @@ function GownModel({ colour }) {
   );
 }
 
+// Adds soft wrinkles to every cloth material once it has loaded.
+function WrinkleAll() {
+  const scene = useThree(s => s.scene);
+  const n = useRef(0);
+  useFrame(() => {
+    n.current++;
+    if (n.current % 30) return;
+    scene.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || !m || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || o.userData.part || m.userData.wr) return;
+      m.userData.wr = 1;
+      if (!m.normalMap) {
+        m.normalMap = wrinkleMap();
+        m.normalScale = new THREE.Vector2(0.35, 0.35);
+        m.needsUpdate = true;
+      }
+    });
+  });
+  return null;
+}
+
 function CameraRig({ view, controls, dist = 6 }) {
   const { camera } = useThree();
   useEffect(() => {
@@ -1392,7 +1461,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                                     : <Garment garment={garment} colour={colour} pattern={pattern} />}
               {logo()}
             </group></Float></Suspense>
-            <StageExtras fabric={fabric} shadows />
+            <StageExtras fabric={fabric} shadows /><WrinkleAll />
             <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10} />
             <CameraRig view={view} controls={controls} dist={5.4} />
           </Canvas>
@@ -1418,7 +1487,7 @@ function MiniCanvas({ view, fabric, label, hide = false, children }) {
       <Canvas gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 6], fov: 40 }} dpr={[1, 2]}>
         <StudioLights />
         <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.4, 0]}>{children}</group></Float></Suspense>
-        <StageExtras fabric={fabric} />
+        <StageExtras fabric={fabric} /><WrinkleAll />
         <OrbitControls
           ref={controls}
           enablePan
