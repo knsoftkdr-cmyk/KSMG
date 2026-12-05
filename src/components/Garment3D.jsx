@@ -1397,7 +1397,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 </MiniCanvas>
                 <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'} hide={only === 'boy'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
-                    <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.65} y={0.225} wide={0.8} />
+                    <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.85} y={0.145} wide={0.85} />
                     {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v2.glb" colour={pantColour} repeat={3} height={1.05} y={-0.025} wide={1.05} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
