@@ -21,6 +21,14 @@ import ShirtPhoto2D from '../components/ShirtPhoto2D.jsx';
 import Figure2D from '../components/Figure2D.jsx';
 import Apron2D from '../components/Apron2D.jsx';
 import Flat2D from '../components/Flat2D.jsx';
+import LabCoat2D from '../components/LabCoat2D.jsx';
+import ChefCoat2D from '../components/ChefCoat2D.jsx';
+import ScrubTop2D from '../components/ScrubTop2D.jsx';
+import SalonWear2D from '../components/SalonWear2D.jsx';
+import Coverall2D from '../components/Coverall2D.jsx';
+import HiVis2D from '../components/HiVis2D.jsx';
+import PoloShirt2D from '../components/PoloShirt2D.jsx';
+import Gown2D from '../components/Gown2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -187,6 +195,58 @@ export default function DesignStudio() {
   const [apronPocket, setApronPocket] = useState('One');
   const [apronPocketShape, setApronPocketShape] = useState('Square');
   const [apronPocketColour, setApronPocketColour] = useState('');
+  const [labPocket, setLabPocket] = useState('Two');
+  const [labPocketSize, setLabPocketSize] = useState('Medium');
+  const [labPocketColour, setLabPocketColour] = useState('');
+  const [labButtons, setLabButtons] = useState('None');
+  const [labButtonSize, setLabButtonSize] = useState('Medium');
+  const [labButtonColour, setLabButtonColour] = useState('#ffffff');
+  const [chefPocket, setChefPocket] = useState('Chest');
+  const [chefPocketSize, setChefPocketSize] = useState('Medium');
+  const [chefPocketShape, setChefPocketShape] = useState('Square');
+  const [chefPocketColour, setChefPocketColour] = useState('');
+  const [chefButtons, setChefButtons] = useState('Double');
+  const [chefButtonSize, setChefButtonSize] = useState('Medium');
+  const [chefButtonShape, setChefButtonShape] = useState('Round');
+  const [chefButtonColour, setChefButtonColour] = useState('#ffffff');
+  const [scrubPocket, setScrubPocket] = useState('Three');
+  const [scrubPocketSize, setScrubPocketSize] = useState('Medium');
+  const [scrubPocketShape, setScrubPocketShape] = useState('Square');
+  const [scrubPocketColour, setScrubPocketColour] = useState('');
+  const [salonPocket, setSalonPocket] = useState('Two');
+  const [salonPocketSize, setSalonPocketSize] = useState('Medium');
+  const [salonPocketShape, setSalonPocketShape] = useState('Square');
+  const [salonPocketColour, setSalonPocketColour] = useState('');
+  const [salonButtons, setSalonButtons] = useState('Five');
+  const [salonButtonSize, setSalonButtonSize] = useState('Medium');
+  const [salonButtonShape, setSalonButtonShape] = useState('Round');
+  const [salonButtonColour, setSalonButtonColour] = useState('#ffffff');
+  const [coverPocket, setCoverPocket] = useState('Four');
+  const [coverPocketSize, setCoverPocketSize] = useState('Medium');
+  const [coverPocketShape, setCoverPocketShape] = useState('Square');
+  const [coverPocketColour, setCoverPocketColour] = useState('');
+  const [hvTape, setHvTape] = useState('Bands and straps');
+  const [hvTapeWidth, setHvTapeWidth] = useState('Medium');
+  const [hvTapeColour, setHvTapeColour] = useState('');
+  const [hvPocket, setHvPocket] = useState('Two');
+  const [hvPocketSize, setHvPocketSize] = useState('Medium');
+  const [hvPocketShape, setHvPocketShape] = useState('Square');
+  const [hvPocketColour, setHvPocketColour] = useState('');
+  const [gownPocket, setGownPocket] = useState('None');
+  const [gownPocketSize, setGownPocketSize] = useState('Medium');
+  const [gownPocketShape, setGownPocketShape] = useState('Square');
+  const [gownPocketColour, setGownPocketColour] = useState('');
+  const [gownNeckColour, setGownNeckColour] = useState('');
+  const [poloButtons, setPoloButtons] = useState('Two');
+  const [poloButtonSize, setPoloButtonSize] = useState('Medium');
+  const [poloButtonShape, setPoloButtonShape] = useState('Round');
+  const [poloButtonColour, setPoloButtonColour] = useState('#ffffff');
+  const [poloPocket, setPoloPocket] = useState('None');
+  const [poloPocketSize, setPoloPocketSize] = useState('Medium');
+  const [poloPocketShape, setPoloPocketShape] = useState('Square');
+  const [poloPocketColour, setPoloPocketColour] = useState('');
+  const [poloCollarColour, setPoloCollarColour] = useState('');
+  const [poloCuffColour, setPoloCuffColour] = useState('');
   const [blazerColour, setBlazerColour] = useState('#0a1330');
   const [hiddenG, setHiddenG] = useState([]);
   useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
@@ -206,14 +266,14 @@ export default function DesignStudio() {
     if (g === 'Shirt') { setColour(shirtColour); setPattern(shirtPattern); }
     else if (g === 'Trousers') { setColour(pantColour); setPattern('Plain'); }
     else { setPattern('Plain'); }
-    if (['Pair', 'Tie', 'Jersey', 'Polo shirt'].includes(g)) setMode('3d');
+    if (g === 'Pair') setMode('3d');
     setGarment(g);
   };
   const [mode, setMode] = useState('2d');
   const features = useFeatures();
   const threeOn = features.on.threeD;
   useEffect(() => { if (!threeOn) setMode('2d'); }, [threeOn]);
-  useEffect(() => { if (threeOn && ['Jersey', 'Polo shirt'].includes(garment)) setMode('3d'); }, [garment, threeOn]);
+  // 2D now works for Jersey and Polo shirt
   const [logoPos, setLogoPos] = useState(LOGO_START);
   // Pair view: the girls shirt has its own logo position, set separately.
   const [logoPosGirl, setLogoPosGirl] = useState(LOGO_START);
@@ -835,6 +895,296 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             </>
           )}
 
+          {tab === 'style' && garment === 'Lab coat' && (
+            <>
+              <label>Pocket
+                <select value={labPocket} onChange={e => setLabPocket(e.target.value)}>
+                  {['None', 'Two', 'Three'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {labPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={labPocketSize} onChange={e => setLabPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={labPocketColour} onChange={setLabPocketColour} />
+                </>
+              )}
+              <label>Buttons
+                <select value={labButtons} onChange={e => setLabButtons(e.target.value)}>
+                  {['None', 'Three', 'Four'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {labButtons !== 'None' && (
+                <>
+                  <label>Button size
+                    <select value={labButtonSize} onChange={e => setLabButtonSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Button colour" value={labButtonColour} onChange={setLabButtonColour} />
+                </>
+              )}
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Chef coat' && (
+            <>
+              <label>Pocket
+                <select value={chefPocket} onChange={e => setChefPocket(e.target.value)}>
+                  {['None', 'Chest', 'Three'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {chefPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={chefPocketSize} onChange={e => setChefPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={chefPocketShape} onChange={e => setChefPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={chefPocketColour} onChange={setChefPocketColour} />
+                </>
+              )}
+              <label>Buttons
+                <select value={chefButtons} onChange={e => setChefButtons(e.target.value)}>
+                  {['None', 'Single', 'Double'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {chefButtons !== 'None' && (
+                <>
+                  <label>Button size
+                    <select value={chefButtonSize} onChange={e => setChefButtonSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Button shape
+                    <select value={chefButtonShape} onChange={e => setChefButtonShape(e.target.value)}>
+                      {['Round', 'Square'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Button colour" value={chefButtonColour} onChange={setChefButtonColour} />
+                </>
+              )}
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Scrub top' && (
+            <>
+              <label>Pocket
+                <select value={scrubPocket} onChange={e => setScrubPocket(e.target.value)}>
+                  {['None', 'Two', 'Three'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {scrubPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={scrubPocketSize} onChange={e => setScrubPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={scrubPocketShape} onChange={e => setScrubPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={scrubPocketColour} onChange={setScrubPocketColour} />
+                </>
+              )}
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Salon wear' && (
+            <>
+              <label>Pocket
+                <select value={salonPocket} onChange={e => setSalonPocket(e.target.value)}>
+                  {['None', 'Two'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {salonPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={salonPocketSize} onChange={e => setSalonPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={salonPocketShape} onChange={e => setSalonPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={salonPocketColour} onChange={setSalonPocketColour} />
+                </>
+              )}
+              <label>Buttons
+                <select value={salonButtons} onChange={e => setSalonButtons(e.target.value)}>
+                  {['None', 'Four', 'Five'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {salonButtons !== 'None' && (
+                <>
+                  <label>Button size
+                    <select value={salonButtonSize} onChange={e => setSalonButtonSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Button shape
+                    <select value={salonButtonShape} onChange={e => setSalonButtonShape(e.target.value)}>
+                      {['Round', 'Square'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Button colour" value={salonButtonColour} onChange={setSalonButtonColour} />
+                </>
+              )}
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Coverall' && (
+            <>
+              <label>Pocket
+                <select value={coverPocket} onChange={e => setCoverPocket(e.target.value)}>
+                  {['None', 'Two', 'Four'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {coverPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={coverPocketSize} onChange={e => setCoverPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={coverPocketShape} onChange={e => setCoverPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={coverPocketColour} onChange={setCoverPocketColour} />
+                </>
+              )}
+              <small className="ds-hint">Zip style and colour are in the Colour tab.</small>
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Hi-vis jacket' && (
+            <>
+              <label>Reflective tape
+                <select value={hvTape} onChange={e => setHvTape(e.target.value)}>
+                  {['None', 'Two bands', 'Bands and straps'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {hvTape !== 'None' && (
+                <>
+                  <label>Tape width
+                    <select value={hvTapeWidth} onChange={e => setHvTapeWidth(e.target.value)}>
+                      {['Thin', 'Medium', 'Wide'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Tape colour" value={hvTapeColour} onChange={setHvTapeColour} />
+                </>
+              )}
+              <label>Pocket
+                <select value={hvPocket} onChange={e => setHvPocket(e.target.value)}>
+                  {['None', 'Two'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {hvPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={hvPocketSize} onChange={e => setHvPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={hvPocketShape} onChange={e => setHvPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={hvPocketColour} onChange={setHvPocketColour} />
+                </>
+              )}
+              <small className="ds-hint">Zip style and colour are in the Colour tab.</small>
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Gown' && (
+            <>
+              <label>Pocket
+                <select value={gownPocket} onChange={e => setGownPocket(e.target.value)}>
+                  {['None', 'Chest', 'Two'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {gownPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={gownPocketSize} onChange={e => setGownPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={gownPocketShape} onChange={e => setGownPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={gownPocketColour} onChange={setGownPocketColour} />
+                </>
+              )}
+              <PanelRow label="Neck trim colour" value={gownNeckColour} onChange={setGownNeckColour} />
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Polo shirt' && (
+            <>
+              <label>Buttons
+                <select value={poloButtons} onChange={e => setPoloButtons(e.target.value)}>
+                  {['None', 'Two', 'Three'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {poloButtons !== 'None' && (
+                <>
+                  <label>Button size
+                    <select value={poloButtonSize} onChange={e => setPoloButtonSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Button shape
+                    <select value={poloButtonShape} onChange={e => setPoloButtonShape(e.target.value)}>
+                      {['Round', 'Square'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Button colour" value={poloButtonColour} onChange={setPoloButtonColour} />
+                </>
+              )}
+              <label>Pocket
+                <select value={poloPocket} onChange={e => setPoloPocket(e.target.value)}>
+                  {['None', 'One'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {poloPocket !== 'None' && (
+                <>
+                  <label>Pocket size
+                    <select value={poloPocketSize} onChange={e => setPoloPocketSize(e.target.value)}>
+                      {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Pocket shape
+                    <select value={poloPocketShape} onChange={e => setPoloPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <PanelRow label="Pocket colour" value={poloPocketColour} onChange={setPoloPocketColour} />
+                </>
+              )}
+              <PanelRow label="Collar colour" value={poloCollarColour} onChange={setPoloCollarColour} />
+              <PanelRow label="Cuff colour" value={poloCuffColour} onChange={setPoloCuffColour} />
+            </>
+          )}
+
           {tab === 'colour' && (
             <>
               {garment !== 'Pair' && (
@@ -1114,7 +1464,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               </div>
             )}
             <div className="ds-seg" role="group" aria-label="Preview type">
-              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} disabled={['Tie', 'Jersey', 'Polo shirt'].includes(garment)} title={['Tie', 'Jersey', 'Polo shirt'].includes(garment) ? '2D preview is not available for this garment' : undefined} onClick={() => setMode('2d')}>2D</button>
+              <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>2D</button>
               {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
             </div>
           </div>
@@ -1130,6 +1480,24 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 ? <ShirtPhoto2D colour={garment === 'Pair' ? shirtColour : colour} sleeve={garment === 'Pair' ? sleeve : 'Half'} pocket={pocket} panels={garment === 'Pair' ? panels : {}} buttonColour={buttonColour} buttonStyle={buttonStyle} pattern={garment === 'Pair' ? shirtPattern : pattern} patternSize={patternSize} patternColour={patternColour} texture={garment === 'Pair' ? shirtTex : ''} />
                 : garment === 'Apron'
                 ? <Apron2D pocket={apronPocket} pocketShape={apronPocketShape} pocketColour={apronPocketColour} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+                : garment === 'Gown'
+                ? <Gown2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={gownPocket} pocketSize={gownPocketSize} pocketShape={gownPocketShape} pocketColour={gownPocketColour} neckColour={gownNeckColour} />
+                : garment === 'Polo shirt'
+                ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} />
+                : ['Tie', 'Jersey'].includes(garment)
+                ? <Flat2D name={{ Gown: 'gown', Tie: 'tie', Jersey: 'jersey', 'Polo shirt': 'polo-shirt' }[garment]} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+                : garment === 'Hi-vis jacket'
+                ? <HiVis2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} tape={hvTape} tapeWidth={hvTapeWidth} tapeColour={hvTapeColour} pocket={hvPocket} pocketSize={hvPocketSize} pocketShape={hvPocketShape} pocketColour={hvPocketColour} zip={zipStyle} zipColour={zipColour} />
+                : garment === 'Salon wear'
+                ? <SalonWear2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={salonPocket} pocketSize={salonPocketSize} pocketShape={salonPocketShape} pocketColour={salonPocketColour} buttons={salonButtons} buttonSize={salonButtonSize} buttonShape={salonButtonShape} buttonColour={salonButtonColour || '#ffffff'} />
+                : garment === 'Coverall'
+                ? <Coverall2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={coverPocket} pocketSize={coverPocketSize} pocketShape={coverPocketShape} pocketColour={coverPocketColour} zip={zipStyle} zipColour={zipColour} />
+                : garment === 'Scrub top'
+                ? <ScrubTop2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={scrubPocket} pocketSize={scrubPocketSize} pocketShape={scrubPocketShape} pocketColour={scrubPocketColour} />
+                : garment === 'Chef coat'
+                ? <ChefCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={chefPocket} pocketSize={chefPocketSize} pocketShape={chefPocketShape} pocketColour={chefPocketColour} buttons={chefButtons} buttonSize={chefButtonSize} buttonShape={chefButtonShape} buttonColour={chefButtonColour || '#ffffff'} />
+                : garment === 'Lab coat'
+                ? <LabCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={labPocket} pocketSize={labPocketSize} pocketColour={labPocketColour} buttons={labButtons} buttonSize={labButtonSize} buttonColour={labButtonColour || '#ffffff'} />
                 : ['Skirt', 'Pinafore', 'Blazer'].includes(garment)
                   ? <Flat2D name={garment.toLowerCase()} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
                   : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
