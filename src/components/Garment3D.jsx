@@ -167,8 +167,139 @@ function PantsModel({ colour, pattern }) {
   );
 }
 
-function LabCoatModel({ colour, pattern }) {
-  const { scene } = useGLTF('/models/labcoat/scene.gltf');
+// ---- Pockets and buttons on the lab coat and chef coat (3D) ----
+// Places are shares of the model: x from the middle (0 = centre), y from the bottom (0) to the top (1).
+const PSIZE = { Small: 0.8, Medium: 1, Large: 1.1 };
+const BSIZE = { Small: 0.65, Medium: 1, Large: 1.45 };
+const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
+
+function labSpec(p) {
+  const pk = p.pocket || 'None';
+  const bt = p.buttons || 'None';
+  return {
+    pockets: pk === 'None' ? [] : pk === 'Three' ? [[-0.105, 0.38], [0.105, 0.38], [0.11, 0.68, 0.8]] : [[-0.105, 0.38], [0.105, 0.38]],
+    pw: 0.125, ph: 0.095, pSize: PSIZE[p.pocketSize] || 1, pShape: p.pocketShape || 'Square',
+    buttons: (bt === 'Three' ? [0.62, 0.5, 0.38] : bt === 'Four' ? [0.66, 0.56, 0.46, 0.36] : []).map(y => [-0.02, y]),
+    bR: 0.014 * (BSIZE[p.buttonSize] || 1), bShape: p.buttonShape || 'Round',
+  };
+}
+function chefSpec(p) {
+  const pk = p.pocket || 'None';
+  const bt = p.buttons || 'None';
+  const cols = bt === 'Double' ? [-0.11, 0.04] : bt === 'Single' ? [-0.04] : [];
+  const rows = [0.8, 0.64, 0.48, 0.32, 0.16];
+  return {
+    pockets: pk === 'None' ? [] : pk === 'Three' ? [[0.14, 0.7], [-0.2, 0.28], [0.2, 0.28]] : [[0.14, 0.7]],
+    pw: 0.13, ph: 0.14, pSize: PSIZE[p.pocketSize] || 1, pShape: p.pocketShape || 'Square',
+    buttons: cols.flatMap(x => rows.map(y => [x, y])),
+    bR: 0.014 * (BSIZE[p.buttonSize] || 1), bShape: p.buttonShape || 'Round',
+  };
+}
+
+function addCoatParts(m, box, o) {
+  if (!o.pockets.length && !o.buttons.length) return;
+  m.updateMatrixWorld(true);
+  const size = box.getSize(new THREE.Vector3());
+  const H = size.y;
+  const ray = new THREE.Raycaster();
+  const dir = new THREE.Vector3(0, 0, -1);
+  const zAt = (x, y) => {
+    ray.set(new THREE.Vector3(x, y, box.max.z + 1), dir);
+    const hit = ray.intersectObject(m, true).find(r => !r.object.userData.part);
+    return hit ? hit.point.z : null;
+  };
+  const gx = f => box.min.x + size.x * (0.5 + f);
+  const gy = f => box.min.y + H * f;
+  const pw0 = H * o.pw * o.pSize, ph0 = H * o.ph * o.pSize;
+  o.pockets.forEach(([fx, fy, sc = 1]) => {
+    const pw = pw0 * sc, ph = ph0 * sc;
+    const cx = gx(fx), cy = gy(fy);
+    const zs = [[0, 0], [-pw / 2, -ph / 2], [pw / 2, -ph / 2], [-pw / 2, ph / 2], [pw / 2, ph / 2]].map(([dx, dy]) => zAt(cx + dx, cy + dy)).filter(v => v !== null);
+    const z = (zs.length ? Math.max(...zs) : box.max.z) + H * 0.012;
+    const pk = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(apronPocketShape(o.pShape, pw, ph), { depth: H * 0.006, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    pk.position.set(cx, cy, z);
+    pk.userData.part = 'pocket';
+    m.add(pk);
+  });
+  const r = H * o.bR;
+  o.buttons.forEach(([fx, fy]) => {
+    const x = gx(fx), y = gy(fy);
+    const z = zAt(x, y);
+    if (z === null) return;
+    const g = o.bShape === 'Square' ? new THREE.BoxGeometry(r * 1.8, r * 1.8, H * 0.006) : new THREE.CylinderGeometry(r, r, H * 0.006, 20).rotateX(Math.PI / 2);
+    const b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    b.position.set(x, y, z + H * 0.004);
+    b.userData.part = 'button';
+    m.add(b);
+  });
+}
+
+function CoatWithParts({ url, colour, pattern, repeat, spec, pocketColour, buttonColour }) {
+  const { scene } = useGLTF(url);
+  const key = JSON.stringify(spec);
+  const { model, k, c } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    addCoatParts(m, box, spec);
+    return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
+  }, [scene, key]);
+  useEffect(() => {
+    let tex = null;
+    if (pattern === 'Stripes' || pattern === 'Checks') {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const x = cv.getContext('2d');
+      x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
+      if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
+      tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+    }
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      const part = o.userData.part;
+      if (part === 'pocket') {
+        o.material.map = null;
+        o.material.color.set(hexOk(pocketColour) ? pocketColour : colour);
+        if (!hexOk(pocketColour)) o.material.color.multiplyScalar(0.93);
+      } else if (part === 'button') {
+        o.material.map = null;
+        o.material.color.set(hexOk(buttonColour) ? buttonColour : '#ffffff');
+      } else {
+        o.material.map = tex;
+        o.material.color.set(tex ? '#ffffff' : colour);
+      }
+      o.material.needsUpdate = true;
+    });
+    return () => { if (tex) tex.dispose(); };
+  }, [model, colour, pattern, repeat, pocketColour, buttonColour]);
+  return (
+    <group scale={k}>
+      <primitive object={model} position={[-c.x, -c.y, -c.z]} />
+    </group>
+  );
+}
+
+function LabCoatModel({ colour, pattern, parts = null }) {
+  const p = parts || {};
+  return <CoatWithParts url="/models/labcoat/labcoat2.glb" colour={colour} pattern={pattern} repeat={4} spec={labSpec(p)} pocketColour={p.pocketColour} buttonColour={p.buttonColour} />;
+}
+function ChefCoatModel({ colour, pattern, parts = null }) {
+  const p = parts || {};
+  return <CoatWithParts url="/models/chefcoat/chefcoat2.glb" colour={colour} pattern={pattern} repeat={6} spec={chefSpec(p)} pocketColour={p.pocketColour} buttonColour={p.buttonColour} />;
+}
+
+function LabCoatModelOld({ colour, pattern }) {
+  const { scene } = useGLTF('/models/labcoat/labcoat2.glb');
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.orig = o.material.map; } });
@@ -194,7 +325,7 @@ function LabCoatModel({ colour, pattern }) {
     }
     model.traverse(o => {
       if (o.isMesh) {
-        o.material.map = tex || o.material.userData.orig;
+        o.material.map = tex;
         o.material.color.set(tex ? '#ffffff' : colour);
         o.material.needsUpdate = true;
       }
@@ -425,7 +556,7 @@ function SkirtModel({ colour, pattern }) {
 }
 
 function PinaforeModel({ colour, pattern }) {
-  const { scene } = useGLTF('/models/pinafore/pinafore_v2.glb');
+  const { scene } = useGLTF('/models/pinafore/pinafore_v3.glb');
   scene.traverse(o => {
     if (o.isMesh && o.material && !o.material.normalMap) {
       o.material.normalMap = wrinkleMap();
@@ -513,8 +644,8 @@ function BlazerModel({ colour, pattern }) {
   );
 }
 
-function ChefCoatModel({ colour, pattern }) {
-  const { scene } = useGLTF('/models/chefcoat/chefcoat.glb');
+function ChefCoatModelOld({ colour, pattern }) {
+  const { scene } = useGLTF('/models/chefcoat/chefcoat2.glb');
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
     m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
@@ -1288,6 +1419,26 @@ function CameraRig({ view, controls, dist = 6 }) {
   return null;
 }
 
+// Keeps the camera and its target inside the studio room (no roof or floor view).
+function KeepInRoom({ controls }) {
+  const { camera } = useThree();
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const lo = new THREE.Vector3(-1.2, -0.5, -1);
+    const hi = new THREE.Vector3(1.2, 0.8, 1);
+    const fix = () => {
+      const t = c.target.clone().clamp(lo, hi);
+      const d = t.clone().sub(c.target);
+      if (d.lengthSq() > 1e-8) { c.target.copy(t); camera.position.add(d); }
+      camera.position.y = Math.min(3.2, Math.max(-0.8, camera.position.y));
+    };
+    c.addEventListener('change', fix);
+    return () => c.removeEventListener('change', fix);
+  }, [controls, camera]);
+  return null;
+}
+
 const VIEWS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side']];
 
 // Front / Back / Side switch that sits on top of the 3D preview.
@@ -1461,7 +1612,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
+export default function Garment3D({ parts = null, garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
   const [view, setView] = useState('front');
   const [move, setMove] = useState(false);
   const controls = useRef();
@@ -1489,10 +1640,10 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                   <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} shorts={shorts} tie={tie} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                   {logo(small)}
                 </MiniCanvas>
-                <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : 'Girls: shirt and skirt'} hide={only === 'boy'}>
+                <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : girlsBottom === 'Pinafore' ? 'Girls: shirt and pinafore' : 'Girls: shirt and skirt'} hide={only === 'boy'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
-                    <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.85} y={0.145} wide={0.85} />
-                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v2.glb" colour={pantColour} repeat={3} height={1.05} y={-0.025} wide={1.05} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={pantTex} /></group>}
+                    <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.78} y={0.12} wide={0.75} />
+                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v3.glb" colour={pantColour} repeat={3} height={1.0} y={-0.06} wide={1.2} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={pantTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>
@@ -1533,7 +1684,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 : /trouser|pant/i.test(garment)
                   ? <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={colour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
                   : garment === 'Lab coat'
-                    ? <LabCoatModel colour={colour} pattern={pattern} />
+                    ? <LabCoatModel colour={colour} pattern={pattern} parts={parts && parts.lab} />
                     : (garment === 'Scrub top' || garment === 'Salon wear')
                       ? <ScrubTopModel colour={colour} pattern={pattern} />
                       : garment === 'Apron'
@@ -1543,7 +1694,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                           : garment === 'Pinafore'
                             ? <PinaforeModel colour={colour} pattern={pattern} />
                             : garment === 'Chef coat'
-                              ? <ChefCoatModel colour={colour} pattern={pattern} />
+                              ? <ChefCoatModel colour={colour} pattern={pattern} parts={parts && parts.chef} />
                               : garment === 'Hi-vis jacket'
                                 ? <HiVisModel colour={colour} />
                                 : garment === 'Jersey'
@@ -1564,6 +1715,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
               mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
               touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }} />
             <CameraRig view={view} controls={controls} dist={5.4} />
+            <KeepInRoom controls={controls} />
           </Canvas>
         </div>
         <ViewSwitch view={view} setView={setView} />
@@ -1600,6 +1752,7 @@ function MiniCanvas({ view, fabric, label, hide = false, children }) {
           touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         />
         <CameraRig view={view} controls={controls} />
+        <KeepInRoom controls={controls} />
       </Canvas>
     </div>
   );

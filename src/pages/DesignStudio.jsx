@@ -29,6 +29,8 @@ import Coverall2D from '../components/Coverall2D.jsx';
 import HiVis2D from '../components/HiVis2D.jsx';
 import PoloShirt2D from '../components/PoloShirt2D.jsx';
 import Gown2D from '../components/Gown2D.jsx';
+import Jersey2D from '../components/Jersey2D.jsx';
+import Tie2D from '../components/Tie2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -198,8 +200,10 @@ export default function DesignStudio() {
   const [labPocket, setLabPocket] = useState('Two');
   const [labPocketSize, setLabPocketSize] = useState('Medium');
   const [labPocketColour, setLabPocketColour] = useState('');
+  const [labPocketShape, setLabPocketShape] = useState('Square');
   const [labButtons, setLabButtons] = useState('None');
   const [labButtonSize, setLabButtonSize] = useState('Medium');
+  const [labButtonShape, setLabButtonShape] = useState('Round');
   const [labButtonColour, setLabButtonColour] = useState('#ffffff');
   const [chefPocket, setChefPocket] = useState('Chest');
   const [chefPocketSize, setChefPocketSize] = useState('Medium');
@@ -247,6 +251,12 @@ export default function DesignStudio() {
   const [poloPocketColour, setPoloPocketColour] = useState('');
   const [poloCollarColour, setPoloCollarColour] = useState('');
   const [poloCuffColour, setPoloCuffColour] = useState('');
+  const [jerseyCollarColour, setJerseyCollarColour] = useState('');
+  const [jerseyCuffColour, setJerseyCuffColour] = useState('');
+  const [tie2dStyle, setTie2dStyle] = useState('Stripes');
+  const [tie2dStripe, setTie2dStripe] = useState('#ffffff');
+  const [tie2dWidth, setTie2dWidth] = useState('Medium');
+  const [tie2dGap, setTie2dGap] = useState('Medium');
   const [blazerColour, setBlazerColour] = useState('#0a1330');
   const [hiddenG, setHiddenG] = useState([]);
   useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
@@ -909,6 +919,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
                     </select>
                   </label>
+                  <label>Pocket shape
+                    <select value={labPocketShape} onChange={e => setLabPocketShape(e.target.value)}>
+                      {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
                   <PanelRow label="Pocket colour" value={labPocketColour} onChange={setLabPocketColour} />
                 </>
               )}
@@ -922,6 +937,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   <label>Button size
                     <select value={labButtonSize} onChange={e => setLabButtonSize(e.target.value)}>
                       {['Small', 'Medium', 'Large'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Button shape
+                    <select value={labButtonShape} onChange={e => setLabButtonShape(e.target.value)}>
+                      {['Round', 'Square'].map(b => <option key={b}>{b}</option>)}
                     </select>
                   </label>
                   <PanelRow label="Button colour" value={labButtonColour} onChange={setLabButtonColour} />
@@ -1182,6 +1202,38 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               )}
               <PanelRow label="Collar colour" value={poloCollarColour} onChange={setPoloCollarColour} />
               <PanelRow label="Cuff colour" value={poloCuffColour} onChange={setPoloCuffColour} />
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Jersey' && (
+            <>
+              <PanelRow label="Collar colour" value={jerseyCollarColour} onChange={setJerseyCollarColour} />
+              <PanelRow label="Sleeve trim colour" value={jerseyCuffColour} onChange={setJerseyCuffColour} />
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Tie' && (
+            <>
+              <label>Pattern
+                <select value={tie2dStyle} onChange={e => setTie2dStyle(e.target.value)}>
+                  {['Plain', 'Stripes'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {tie2dStyle === 'Stripes' && (
+                <>
+                  <PanelRow label="Stripe colour" value={tie2dStripe} onChange={setTie2dStripe} />
+                  <label>Stripe width
+                    <select value={tie2dWidth} onChange={e => setTie2dWidth(e.target.value)}>
+                      {['Thin', 'Medium', 'Wide'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                  <label>Stripe gap
+                    <select value={tie2dGap} onChange={e => setTie2dGap(e.target.value)}>
+                      {['Close', 'Medium', 'Wide'].map(b => <option key={b}>{b}</option>)}
+                    </select>
+                  </label>
+                </>
+              )}
             </>
           )}
 
@@ -1470,7 +1522,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
@@ -1484,7 +1536,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 ? <Gown2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={gownPocket} pocketSize={gownPocketSize} pocketShape={gownPocketShape} pocketColour={gownPocketColour} neckColour={gownNeckColour} />
                 : garment === 'Polo shirt'
                 ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} />
-                : ['Tie', 'Jersey'].includes(garment)
+                : garment === 'Jersey'
+                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} />
+                : garment === 'Tie'
+                ? <Tie2D colour={colour} style={tie2dStyle} stripeColour={tie2dStripe || '#ffffff'} stripeWidth={tie2dWidth} stripeGap={tie2dGap} />
+                : garment === 'Tie-old'
                 ? <Flat2D name={{ Gown: 'gown', Tie: 'tie', Jersey: 'jersey', 'Polo shirt': 'polo-shirt' }[garment]} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
                 : garment === 'Hi-vis jacket'
                 ? <HiVis2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} tape={hvTape} tapeWidth={hvTapeWidth} tapeColour={hvTapeColour} pocket={hvPocket} pocketSize={hvPocketSize} pocketShape={hvPocketShape} pocketColour={hvPocketColour} zip={zipStyle} zipColour={zipColour} />
