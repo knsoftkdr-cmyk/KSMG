@@ -19,6 +19,8 @@ import { useFeatures } from '../services/features.js';
 import GarmentArt from '../components/GarmentArt.jsx';
 import ShirtPhoto2D from '../components/ShirtPhoto2D.jsx';
 import Figure2D from '../components/Figure2D.jsx';
+import Apron2D from '../components/Apron2D.jsx';
+import Flat2D from '../components/Flat2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -182,6 +184,9 @@ export default function DesignStudio() {
   const [tiePattern, setTiePattern] = useState('Stripes');
   const [tieStripe, setTieStripe] = useState('#e8dcc0');
   const [blazerOn, setBlazerOn] = useState(false);
+  const [apronPocket, setApronPocket] = useState('One');
+  const [apronPocketShape, setApronPocketShape] = useState('Square');
+  const [apronPocketColour, setApronPocketColour] = useState('');
   const [blazerColour, setBlazerColour] = useState('#0a1330');
   const [hiddenG, setHiddenG] = useState([]);
   useEffect(() => { getSetting('templates').then(d => { if (d && Array.isArray(d.hidden)) setHiddenG(d.hidden); }).catch(() => {}); }, []);
@@ -811,6 +816,25 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             </>
           )}
 
+          {tab === 'style' && garment === 'Apron' && (
+            <label>Apron pocket
+              <select value={apronPocket} onChange={e => setApronPocket(e.target.value)}>
+                {['None', 'One', 'Two'].map(b => <option key={b}>{b}</option>)}
+              </select>
+            </label>
+          )}
+
+          {tab === 'style' && garment === 'Apron' && apronPocket !== 'None' && (
+            <>
+              <label>Pocket shape
+                <select value={apronPocketShape} onChange={e => setApronPocketShape(e.target.value)}>
+                  {['Square', 'Rounded', 'Pointed'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              <PanelRow label="Pocket colour" value={apronPocketColour} onChange={setApronPocketColour} />
+            </>
+          )}
+
           {tab === 'colour' && (
             <>
               {garment !== 'Pair' && (
@@ -1096,7 +1120,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
+              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
@@ -1104,7 +1128,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 ? <Figure2D bottom={view2d === 'boy' ? boysBottom : girlsBottom} bottomColour={pantColour} blazer={{ on: blazerOn, colour: blazerColour }} tie={{ on: tieOn, colour: tieColour, pattern: tiePattern, stripe: tieStripe }} shirt={{ colour: shirtColour, sleeve, pocket, panels, buttonColour, buttonStyle, pattern: shirtPattern, patternSize, patternColour, texture: shirtTex }} />
                 : garment === 'Shirt'
                 ? <ShirtPhoto2D colour={garment === 'Pair' ? shirtColour : colour} sleeve={garment === 'Pair' ? sleeve : 'Half'} pocket={pocket} panels={garment === 'Pair' ? panels : {}} buttonColour={buttonColour} buttonStyle={buttonStyle} pattern={garment === 'Pair' ? shirtPattern : pattern} patternSize={patternSize} patternColour={patternColour} texture={garment === 'Pair' ? shirtTex : ''} />
-                : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
+                : garment === 'Apron'
+                ? <Apron2D pocket={apronPocket} pocketShape={apronPocketShape} pocketColour={apronPocketColour} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+                : ['Skirt', 'Pinafore', 'Blazer'].includes(garment)
+                  ? <Flat2D name={garment.toLowerCase()} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+                  : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
               {logoUrl && logoOk !== 'bad' && (
                 <image href={logoUrl} x={lx + logoPos.dx} y={ly + logoPos.dy} width={logoPos.size} height={logoPos.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
                   transform={`rotate(${logoPos.rot || 0} ${lx + logoPos.dx + logoPos.size / 2} ${ly + logoPos.dy + logoPos.size / 2})`} />

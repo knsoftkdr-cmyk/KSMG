@@ -249,6 +249,99 @@ function ScrubTopModel({ colour, pattern }) {
   );
 }
 
+// Apron pocket: size and place as a share of the model (tune these if it looks off).
+const APRON_POCKET = { y: 0.34, one: 0.53, two: 0.26, h: 0.187 };
+function apronPocketShape(kind, pw, ph) {
+  const sh = new THREE.Shape();
+  const x0 = -pw / 2, x1 = pw / 2, y1 = ph / 2, y0 = -ph / 2;
+  if (kind === 'Rounded') {
+    const r = Math.min(pw * 0.22, ph * 0.4);
+    sh.moveTo(x0, y1); sh.lineTo(x1, y1); sh.lineTo(x1, y0 + r);
+    sh.quadraticCurveTo(x1, y0, x1 - r, y0); sh.lineTo(x0 + r, y0);
+    sh.quadraticCurveTo(x0, y0, x0, y0 + r);
+  } else if (kind === 'Pointed') {
+    const m = ph * 0.2;
+    sh.moveTo(x0, y1); sh.lineTo(x1, y1); sh.lineTo(x1, y0 + m); sh.lineTo(0, y0); sh.lineTo(x0, y0 + m);
+  } else {
+    sh.moveTo(x0, y1); sh.lineTo(x1, y1); sh.lineTo(x1, y0); sh.lineTo(x0, y0);
+  }
+  sh.closePath();
+  return sh;
+}
+function ApronModel2({ colour, pattern, pocket = 'One', pocketShape = 'Square', pocketColour = '' }) {
+  const { scene } = useGLTF('/models/apron/scene.gltf');
+  const { model, k, c } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    if (pocket !== 'None') {
+      m.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster();
+      const dir = new THREE.Vector3(0, 0, -1);
+      const w = size.x, h = size.y;
+      const two = pocket === 'Two';
+      const pw = w * (two ? APRON_POCKET.two : APRON_POCKET.one);
+      const ph = h * (two ? 0.15 : APRON_POCKET.h);
+      const cy = box.min.y + h * APRON_POCKET.y;
+      const xs = two ? [c.x - w * 0.187, c.x + w * 0.187] : [c.x];
+      xs.forEach(cx => {
+        const zs = [[0, 0], [-pw / 2, -ph / 2], [pw / 2, -ph / 2], [-pw / 2, ph / 2], [pw / 2, ph / 2]].map(([dx, dy]) => {
+          ray.set(new THREE.Vector3(cx + dx, cy + dy, box.max.z + 1), dir);
+          const hh = ray.intersectObject(m, true).find(r => !r.object.userData.part);
+          return hh ? hh.point.z : null;
+        }).filter(v => v !== null);
+        ray.set(new THREE.Vector3(cx, cy, box.max.z + 1), dir);
+        const hit = ray.intersectObject(m, true).find(r => !r.object.userData.part);
+        const z = (zs.length ? Math.max(...zs) : box.max.z) + h * 0.012;
+        const pk = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(apronPocketShape(pocketShape, pw, ph), { depth: h * 0.006, bevelEnabled: false }),
+          new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+        );
+        pk.position.set(cx, cy, z);
+        pk.castShadow = false;
+        pk.receiveShadow = false;
+        pk.userData.part = 'pocket';
+        m.add(pk);
+      });
+    }
+    return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
+  }, [scene, pocket, pocketShape]);
+  useEffect(() => {
+    let tex = null;
+    if (pattern === 'Stripes' || pattern === 'Checks') {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const x = cv.getContext('2d');
+      x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
+      if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
+      tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+    }
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.userData.part === 'pocket' && /^#[0-9a-f]{6}$/i.test(pocketColour)) {
+        o.material.map = null;
+        o.material.color.set(pocketColour);
+      } else {
+        o.material.map = tex;
+        o.material.color.set(tex ? '#ffffff' : colour);
+      }
+      o.material.needsUpdate = true;
+    });
+    return () => { if (tex) tex.dispose(); };
+  }, [model, colour, pattern, pocketColour]);
+  return (
+    <group scale={k}>
+      <primitive object={model} position={[-c.x, -c.y, -c.z]} />
+    </group>
+  );
+}
 function ApronModel({ colour, pattern }) {
   const { scene } = useGLTF('/models/apron/scene.gltf');
   const { model, k, c } = useMemo(() => {
@@ -1368,8 +1461,9 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
   const [view, setView] = useState('front');
+  const [move, setMove] = useState(false);
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
     ? <LogoDecal key={garment + logoUrl} url={logoUrl} decoration={decoration} pos={{ ...logoPos, ...extra }} />
@@ -1427,6 +1521,10 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
     <div className="g3d-wrap">
       <div className="g3d-stage">
         <div className="g3d" role="img" aria-label={`3D preview of ${garment}. Use the Front, Back and Side buttons to change the view.`}>
+          <button type="button" className={move ? 'g3d-chip on' : 'g3d-chip'} aria-pressed={move}
+            title={move ? 'Dragging moves the garment' : 'Dragging rotates the garment'} onClick={() => setMove(m => !m)}>
+            {move ? 'Move' : 'Rotate'}
+          </button>
           <Canvas shadows gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 5.4], fov: 40 }} dpr={[1, 2]}>
             <StudioLights shadows />
             <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8}>
@@ -1439,7 +1537,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                     : (garment === 'Scrub top' || garment === 'Salon wear')
                       ? <ScrubTopModel colour={colour} pattern={pattern} />
                       : garment === 'Apron'
-                        ? <ApronModel colour={colour} pattern={pattern} />
+                        ? <ApronModel2 colour={colour} pattern={pattern} pocket={apronPocket} pocketShape={apronPocketShape} pocketColour={apronPocketColour} />
                         : garment === 'Skirt'
                           ? <SkirtModel colour={colour} pattern={pattern} />
                           : garment === 'Pinafore'
@@ -1462,7 +1560,9 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
               {logo()}
             </group></Float></Suspense>
             <StageExtras fabric={fabric} shadows /><WrinkleAll />
-            <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10} />
+            <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10}
+              mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
+              touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }} />
             <CameraRig view={view} controls={controls} dist={5.4} />
           </Canvas>
         </div>
