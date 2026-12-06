@@ -724,6 +724,18 @@ function SimpleGlbModel({ url, colour, pattern, repeat = 8, buttonName = '' }) {
     });
     return () => { if (tex) tex.dispose(); };
   }, [model, colour, pattern, repeat, buttonName]);
+  useEffect(() => {
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = false;
+      o.userData.shadowSet = true;
+      const m = o.material;
+      if (m.vertexColors) m.vertexColors = false;
+      m.aoMap = null; m.lightMap = null; m.emissiveMap = null;
+      m.needsUpdate = true;
+    });
+  }, [model]);
   return (
     <group scale={k}>
       <primitive object={model} position={[-c.x, -c.y, -c.z]} />
@@ -1676,8 +1688,10 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
             title={move ? 'Dragging moves the garment' : 'Dragging rotates the garment'} onClick={() => setMove(m => !m)}>
             {move ? 'Move' : 'Rotate'}
           </button>
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', borderRadius: 'inherit', background: 'radial-gradient(ellipse 70% 75% at 50% 52%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 70%, rgba(0,0,0,0.75) 100%)' }} />
           <Canvas shadows gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 5.4], fov: 40 }} dpr={[1, 2]}>
             <StudioLights shadows />
+            
             <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8}>
               {garment === 'Shirt'
                 ? <SchoolShirtModel colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} texUrl={shirtTex} panels={shirtPanels} sleeve={sleeve} />
@@ -1763,16 +1777,16 @@ function MiniCanvas({ view, fabric, label, hide = false, children }) {
 export function CarouselItem({ garment }) {
   const navy = '#0a1330';
   if (garment === 'Pair') return <SchoolSet shirtColour="#7fb2e5" pantColour={navy} />;
-  if (garment === 'Apron') return <ApronModel colour={navy} pattern="Plain" />;
-  if (garment === 'Skirt') return <SkirtModel colour={navy} pattern="Plain" />;
-  if (garment === 'Pinafore') return <PinaforeModel colour={navy} pattern="Plain" />;
+  if (garment === 'Apron') return <ApronModel colour="#0f766e" pattern="Plain" />;
+  if (garment === 'Skirt') return <SkirtModel colour="#1f6b4a" pattern="Plain" />;
+  if (garment === 'Pinafore') return <PinaforeModel colour="#5a5f6b" pattern="Plain" />;
   if (garment === 'Blazer') return <BlazerSchoolModel colour={navy} height={1.9} y={0} wide={1} />;
   if (garment === 'Scrub top' || garment === 'Salon wear') return <ScrubTopModel colour="#2a8f8a" pattern="Plain" />;
   if (garment === 'Lab coat') return <LabCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Chef coat') return <ChefCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Coverall') return <CoverallModel colour="#1f4e8c" />;
   if (garment === 'Hi-vis jacket') return <HiVisModel colour="#e8c300" />;
-  if (garment === 'Gown') return <GownModel colour={navy} />;
+  if (garment === 'Gown') return <GownModel colour="#7a1f2b" />;
   if (garment === 'Tie') return <TieModel colour="#7a1f2b" />;
   if (garment === 'Jersey') return <SimpleGlbModel url="/models/jersey/jersey.glb" colour="#c62828" pattern="Plain" repeat={8} />;
   if (garment === 'Polo shirt') return <SimpleGlbModel url="/models/polo/polo.glb" colour="#1f4e8c" pattern="Plain" repeat={8} buttonName="Button" />;
