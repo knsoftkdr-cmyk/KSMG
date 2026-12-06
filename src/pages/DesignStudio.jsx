@@ -257,6 +257,12 @@ export default function DesignStudio() {
   const [jerseyDesign, setJerseyDesign] = useState('Plain');
   const [jerseyColour2, setJerseyColour2] = useState('#ffffff');
   const [jerseyColour3, setJerseyColour3] = useState('#c62828');
+  const [jerseyView, setJerseyView] = useState('Front');
+  const [jerseyName, setJerseyName] = useState('');
+  const [jerseyNumber, setJerseyNumber] = useState('');
+  const [jerseyTextColour, setJerseyTextColour] = useState('#ffffff');
+  const [jerseyTeam, setJerseyTeam] = useState('');
+  const [jerseyFont, setJerseyFont] = useState('Bold');
   const [tie2dStyle, setTie2dStyle] = useState('Stripes');
   const [tie2dStripe, setTie2dStripe] = useState('#ffffff');
   const [tie2dWidth, setTie2dWidth] = useState('Medium');
@@ -1216,6 +1222,26 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   {Object.keys(JERSEY_DESIGNS).map(b => <option key={b}>{b}</option>)}
                 </select>
               </label>
+              <div className="ds-seg" role="group" aria-label="Jersey side" style={{ alignSelf: 'start' }}>
+                {['Front', 'Back'].map(v => (
+                  <button key={v} type="button" aria-pressed={jerseyView === v} className={jerseyView === v ? 'on' : ''} onClick={() => setJerseyView(v)}>{v}</button>
+                ))}
+              </div>
+              <label>Team name (front)
+                <input type="text" maxLength={20} value={jerseyTeam} onChange={e => setJerseyTeam(e.target.value)} placeholder="e.g. SUPER KINGS" />
+              </label>
+              <label>Font style
+                <select value={jerseyFont} onChange={e => setJerseyFont(e.target.value)}>
+                  {['Bold', 'Impact', 'Serif', 'Script', 'Rounded', 'Typewriter'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              <label>Name (back)
+                <input type="text" maxLength={12} value={jerseyName} onChange={e => setJerseyName(e.target.value)} placeholder="e.g. KUMAR" />
+              </label>
+              <label>Number (back)
+                <input type="text" maxLength={2} value={jerseyNumber} onChange={e => setJerseyNumber(e.target.value.replace(/[^0-9]/g, ''))} placeholder="e.g. 10" />
+              </label>
+              <PanelRow label="Text colour" value={jerseyTextColour} onChange={setJerseyTextColour} />
               {jerseyDesign !== 'Plain' && (
                 <>
                   <PanelRow label="Colour 2" value={jerseyColour2} onChange={setJerseyColour2} />
@@ -1552,7 +1578,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 : garment === 'Polo shirt'
                 ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} />
                 : garment === 'Jersey'
-                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
+                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} view={jerseyView} name={jerseyName} number={jerseyNumber} textColour={jerseyTextColour || '#ffffff'} team={jerseyTeam} font={jerseyFont} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
                 : garment === 'Tie'
                 ? <Tie2D colour={colour} style={tie2dStyle} stripeColour={tie2dStripe || '#ffffff'} stripeWidth={tie2dWidth} stripeGap={tie2dGap} />
                 : garment === 'Tie-old'
