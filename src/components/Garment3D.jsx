@@ -6,6 +6,8 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BODY, garmentSvg } from '../data/garmentArt.js';
 import { StudioLights, FabricRig, LogoDecal } from './studio3d.jsx';
+import { JERSEY_DESIGNS } from '../data/jerseyDesigns.js';
+import { POLO_DESIGNS } from '../data/poloDesigns.js';
 
 const S = 0.011;
 const DEPTH = 30;
@@ -685,7 +687,7 @@ function ChefCoatModelOld({ colour, pattern }) {
   );
 }
 
-function SimpleGlbModel({ url, colour, pattern, repeat = 8, buttonName = '' }) {
+function SimpleGlbModel({ url, colour, pattern, repeat = 8, buttonName = '', zones = null, zc2 = '#ffffff', zc3 = '#c62828', pw = 1110, ph = 1222 }) {
   const { scene } = useGLTF(url);
   const { model, k, c } = useMemo(() => {
     const m = scene.clone(true);
@@ -724,6 +726,45 @@ function SimpleGlbModel({ url, colour, pattern, repeat = 8, buttonName = '' }) {
     });
     return () => { if (tex) tex.dispose(); };
   }, [model, colour, pattern, repeat, buttonName]);
+  useEffect(() => {
+    let body = null;
+    model.traverse(o => {
+      if (o.isMesh && (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = o;
+    });
+    if (!body) return;
+    const mat = body.material;
+    const list = zones || [];
+    if (!list.length) { mat.onBeforeCompile = () => {}; mat.customProgramCacheKey = () => 'zones-off'; mat.needsUpdate = true; return; }
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(pw / 2); cv.height = Math.round(ph / 2);
+    const cx = cv.getContext('2d');
+    list.forEach(z => {
+      cx.fillStyle = z.c === 3 ? '#00ff00' : '#ff0000';
+      cx.beginPath();
+      z.p.forEach(([a, b], i) => (i ? cx.lineTo(a / 2, b / 2) : cx.moveTo(a / 2, b / 2)));
+      cx.closePath(); cx.fill();
+    });
+    const mask = new THREE.CanvasTexture(cv);
+    body.geometry.computeBoundingBox();
+    const bb = body.geometry.boundingBox;
+    const sz = bb.getSize(new THREE.Vector3());
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uZMask = { value: mask };
+      sh.uniforms.uZMin = { value: bb.min.clone() };
+      sh.uniforms.uZSize = { value: sz };
+      sh.uniforms.uZ2 = { value: new THREE.Color(zc2) };
+      sh.uniforms.uZ3 = { value: new THREE.Color(zc3) };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vZP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vZP;\nuniform sampler2D uZMask;\nuniform vec3 uZMin;\nuniform vec3 uZSize;\nuniform vec3 uZ2;\nuniform vec3 uZ3;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nvec2 zuv = vec2((vZP.x - uZMin.x) / uZSize.x, 1.0 - (vZP.y - uZMin.y) / uZSize.y);\nvec4 zt = texture2D(uZMask, zuv);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uZ2, zt.r * zt.a);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uZ3, zt.g * zt.a);');
+    };
+    mat.customProgramCacheKey = () => 'zones-' + zc2 + zc3 + list.length + pw;
+    mat.needsUpdate = true;
+    return () => { mask.dispose(); };
+  }, [model, zones, zc2, zc3, pw, ph]);
   useEffect(() => {
     model.traverse(o => {
       if (!o.isMesh) return;
@@ -1624,7 +1665,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ parts = null, garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
+export default function Garment3D({ parts = null, garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', design = 'Plain', design2 = '#ffffff', design3 = '#c62828', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
   const [view, setView] = useState('front');
   const [move, setMove] = useState(false);
   const controls = useRef();
@@ -1712,9 +1753,9 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
                               : garment === 'Hi-vis jacket'
                                 ? <HiVisModel colour={colour} />
                                 : garment === 'Jersey'
-                                  ? <SimpleGlbModel url="/models/jersey/jersey.glb" colour={colour} pattern={pattern} repeat={8} />
+                                  ? <SimpleGlbModel url="/models/jersey/jersey.glb" colour={colour} pattern={pattern} repeat={8} zones={JERSEY_DESIGNS[design]} zc2={design2} zc3={design3} pw={1110} ph={1222} />
                                   : garment === 'Polo shirt'
-                                    ? <SimpleGlbModel url="/models/polo/polo.glb" colour={colour} pattern={pattern} repeat={8} buttonName="Button" />
+                                    ? <SimpleGlbModel url="/models/polo/polo.glb" colour={colour} pattern={pattern} repeat={8} buttonName="Button" zones={POLO_DESIGNS[design]} zc2={design2} zc3={design3} pw={1034} ph={1230} />
                                 : garment === 'Gown'
                                   ? <GownModel colour={colour} />
                                   : garment === 'Tie'

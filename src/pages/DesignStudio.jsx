@@ -31,6 +31,7 @@ import PoloShirt2D from '../components/PoloShirt2D.jsx';
 import Gown2D from '../components/Gown2D.jsx';
 import Jersey2D from '../components/Jersey2D.jsx';
 import { JERSEY_DESIGNS } from '../data/jerseyDesigns.js';
+import { POLO_DESIGNS } from '../data/poloDesigns.js';
 import Tie2D from '../components/Tie2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
@@ -252,6 +253,16 @@ export default function DesignStudio() {
   const [poloPocketColour, setPoloPocketColour] = useState('');
   const [poloCollarColour, setPoloCollarColour] = useState('');
   const [poloCuffColour, setPoloCuffColour] = useState('');
+  const [poloDesign, setPoloDesign] = useState('Plain');
+  const [poloColour2, setPoloColour2] = useState('#ffffff');
+  const [poloColour3, setPoloColour3] = useState('#c62828');
+  const [poloView, setPoloView] = useState('Front');
+  const [poloSleeve, setPoloSleeve] = useState('Half');
+  const [poloTeam, setPoloTeam] = useState('');
+  const [poloFont, setPoloFont] = useState('Bold');
+  const [poloName, setPoloName] = useState('');
+  const [poloNumber, setPoloNumber] = useState('');
+  const [poloTextColour, setPoloTextColour] = useState('#ffffff');
   const [jerseyCollarColour, setJerseyCollarColour] = useState('');
   const [jerseyCuffColour, setJerseyCuffColour] = useState('');
   const [jerseyDesign, setJerseyDesign] = useState('Plain');
@@ -263,6 +274,7 @@ export default function DesignStudio() {
   const [jerseyTextColour, setJerseyTextColour] = useState('#ffffff');
   const [jerseyTeam, setJerseyTeam] = useState('');
   const [jerseyFont, setJerseyFont] = useState('Bold');
+  const [jerseySleeve, setJerseySleeve] = useState('Half');
   const [tie2dStyle, setTie2dStyle] = useState('Stripes');
   const [tie2dStripe, setTie2dStripe] = useState('#ffffff');
   const [tie2dWidth, setTie2dWidth] = useState('Medium');
@@ -292,7 +304,8 @@ export default function DesignStudio() {
   const [mode, setMode] = useState('2d');
   const features = useFeatures();
   const threeOn = features.on.threeD;
-  useEffect(() => { if (!threeOn) setMode('2d'); }, [threeOn]);
+  const no3d = garment === 'Jersey' || garment === 'Polo shirt'; // 3D off for now (2D only)
+  useEffect(() => { if (!threeOn || no3d) setMode('2d'); }, [threeOn, no3d]);
   // 2D now works for Jersey and Polo shirt
   const [logoPos, setLogoPos] = useState(LOGO_START);
   // Pair view: the girls shirt has its own logo position, set separately.
@@ -1210,6 +1223,43 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   <PanelRow label="Pocket colour" value={poloPocketColour} onChange={setPoloPocketColour} />
                 </>
               )}
+              <label>Design
+                <select value={poloDesign} onChange={e => setPoloDesign(e.target.value)}>
+                  {Object.keys(POLO_DESIGNS).map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {poloDesign !== 'Plain' && (
+                <>
+                  <PanelRow label="Colour 2" value={poloColour2} onChange={setPoloColour2} />
+                  <PanelRow label="Colour 3" value={poloColour3} onChange={setPoloColour3} />
+                </>
+              )}
+              <div className="ds-seg" role="group" aria-label="Polo side" style={{ alignSelf: 'start' }}>
+                {['Front', 'Back'].map(v => (
+                  <button key={v} type="button" aria-pressed={poloView === v} className={poloView === v ? 'on' : ''} onClick={() => setPoloView(v)}>{v}</button>
+                ))}
+              </div>
+              <label>Sleeve
+                <select value={poloSleeve} onChange={e => setPoloSleeve(e.target.value)}>
+                  <option>Half</option>
+                  <option>Full</option>
+                </select>
+              </label>
+              <label>Team name (front)
+                <input type="text" maxLength={20} value={poloTeam} onChange={e => setPoloTeam(e.target.value)} placeholder="e.g. SUPER KINGS" />
+              </label>
+              <label>Font style
+                <select value={poloFont} onChange={e => setPoloFont(e.target.value)}>
+                  {['Bold', 'Impact', 'Serif', 'Script', 'Rounded', 'Typewriter'].map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              <label>Name (back)
+                <input type="text" maxLength={12} value={poloName} onChange={e => setPoloName(e.target.value)} placeholder="e.g. KUMAR" />
+              </label>
+              <label>Number (back)
+                <input type="text" maxLength={2} value={poloNumber} onChange={e => setPoloNumber(e.target.value.replace(/[^0-9]/g, ''))} placeholder="e.g. 10" />
+              </label>
+              <PanelRow label="Text colour" value={poloTextColour} onChange={setPoloTextColour} />
               <PanelRow label="Collar colour" value={poloCollarColour} onChange={setPoloCollarColour} />
               <PanelRow label="Cuff colour" value={poloCuffColour} onChange={setPoloCuffColour} />
             </>
@@ -1227,6 +1277,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   <button key={v} type="button" aria-pressed={jerseyView === v} className={jerseyView === v ? 'on' : ''} onClick={() => setJerseyView(v)}>{v}</button>
                 ))}
               </div>
+              <label>Sleeve
+                <select value={jerseySleeve} onChange={e => setJerseySleeve(e.target.value)}>
+                  <option>Half</option>
+                  <option>Full</option>
+                </select>
+              </label>
               <label>Team name (front)
                 <input type="text" maxLength={20} value={jerseyTeam} onChange={e => setJerseyTeam(e.target.value)} placeholder="e.g. SUPER KINGS" />
               </label>
@@ -1558,12 +1614,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             )}
             <div className="ds-seg" role="group" aria-label="Preview type">
               <button type="button" aria-pressed={mode === '2d'} className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>2D</button>
-              {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
+              {threeOn && !no3d && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
             </div>
           </div>
-          {threeOn && mode === '3d' ? (
+          {threeOn && !no3d && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
+              <Garment3D garment={garment} colour={colour} design={garment === 'Polo shirt' ? poloDesign : jerseyDesign} design2={garment === 'Polo shirt' ? poloColour2 : jerseyColour2} design3={garment === 'Polo shirt' ? poloColour3 : jerseyColour3} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
             <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
@@ -1576,9 +1632,9 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 : garment === 'Gown'
                 ? <Gown2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={gownPocket} pocketSize={gownPocketSize} pocketShape={gownPocketShape} pocketColour={gownPocketColour} neckColour={gownNeckColour} />
                 : garment === 'Polo shirt'
-                ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} />
+                ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} design={poloDesign} view={poloView} sleeve={poloSleeve} team={poloTeam} font={poloFont} name={poloName} number={poloNumber} textColour={poloTextColour || '#ffffff'} colour2={poloColour2 || '#ffffff'} colour3={poloColour3 || '#c62828'} />
                 : garment === 'Jersey'
-                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} view={jerseyView} name={jerseyName} number={jerseyNumber} textColour={jerseyTextColour || '#ffffff'} team={jerseyTeam} font={jerseyFont} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
+                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} view={jerseyView} name={jerseyName} number={jerseyNumber} textColour={jerseyTextColour || '#ffffff'} team={jerseyTeam} font={jerseyFont} sleeve={jerseySleeve} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
                 : garment === 'Tie'
                 ? <Tie2D colour={colour} style={tie2dStyle} stripeColour={tie2dStripe || '#ffffff'} stripeWidth={tie2dWidth} stripeGap={tie2dGap} />
                 : garment === 'Tie-old'

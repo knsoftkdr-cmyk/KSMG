@@ -87,6 +87,7 @@ export default function Jersey2D(props) {
   const [, ty] = T([555, 520]);
   const teamSize = Math.min(16, 130 / Math.max(tm.length, 1));
   const back = view === 'Back';
+  const full = props.sleeve === 'Full';
   const nm = name.trim().toUpperCase();
   const num = String(number).trim();
   const [cx, ny] = T([555, 410]);
@@ -94,7 +95,7 @@ export default function Jersey2D(props) {
   const nameSize = Math.min(14, 120 / Math.max(nm.length, 1));
   return (
     <g>
-      <JerseyBase {...props} collarColour={back ? '' : props.collarColour} pic={back ? 'jersey-back' : 'jersey'} />
+      <JerseyBase {...props} collarColour={back ? '' : props.collarColour} cuffColour={full ? '' : props.cuffColour} pic={back ? (full ? 'jersey-full-back' : 'jersey-back') : (full ? 'jersey-full' : 'jersey')} />
       {back && props.collarColour && (
         <>
           <defs>
@@ -103,7 +104,7 @@ export default function Jersey2D(props) {
             </clipPath>
           </defs>
           <g clipPath="url(#jersey-bcollar)">
-            <Flat2D name="jersey-back" colour={props.collarColour} pattern="Plain" patternSize={props.patternSize} />
+            <Flat2D name={full ? 'jersey-full-back' : 'jersey-back'} colour={props.collarColour} pattern="Plain" patternSize={props.patternSize} />
           </g>
         </>
       )}
