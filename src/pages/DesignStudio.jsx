@@ -30,6 +30,7 @@ import HiVis2D from '../components/HiVis2D.jsx';
 import PoloShirt2D from '../components/PoloShirt2D.jsx';
 import Gown2D from '../components/Gown2D.jsx';
 import Jersey2D from '../components/Jersey2D.jsx';
+import { JERSEY_DESIGNS } from '../data/jerseyDesigns.js';
 import Tie2D from '../components/Tie2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
@@ -253,6 +254,9 @@ export default function DesignStudio() {
   const [poloCuffColour, setPoloCuffColour] = useState('');
   const [jerseyCollarColour, setJerseyCollarColour] = useState('');
   const [jerseyCuffColour, setJerseyCuffColour] = useState('');
+  const [jerseyDesign, setJerseyDesign] = useState('Plain');
+  const [jerseyColour2, setJerseyColour2] = useState('#ffffff');
+  const [jerseyColour3, setJerseyColour3] = useState('#c62828');
   const [tie2dStyle, setTie2dStyle] = useState('Stripes');
   const [tie2dStripe, setTie2dStripe] = useState('#ffffff');
   const [tie2dWidth, setTie2dWidth] = useState('Medium');
@@ -1207,6 +1211,17 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
 
           {tab === 'style' && garment === 'Jersey' && (
             <>
+              <label>Design
+                <select value={jerseyDesign} onChange={e => setJerseyDesign(e.target.value)}>
+                  {Object.keys(JERSEY_DESIGNS).map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {jerseyDesign !== 'Plain' && (
+                <>
+                  <PanelRow label="Colour 2" value={jerseyColour2} onChange={setJerseyColour2} />
+                  <PanelRow label="Colour 3" value={jerseyColour3} onChange={setJerseyColour3} />
+                </>
+              )}
               <PanelRow label="Collar colour" value={jerseyCollarColour} onChange={setJerseyCollarColour} />
               <PanelRow label="Sleeve trim colour" value={jerseyCuffColour} onChange={setJerseyCuffColour} />
             </>
@@ -1537,7 +1552,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 : garment === 'Polo shirt'
                 ? <PoloShirt2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} buttons={poloButtons} buttonSize={poloButtonSize} buttonShape={poloButtonShape} buttonColour={poloButtonColour || '#ffffff'} pocket={poloPocket} pocketSize={poloPocketSize} pocketShape={poloPocketShape} pocketColour={poloPocketColour} collarColour={poloCollarColour} cuffColour={poloCuffColour} />
                 : garment === 'Jersey'
-                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} />
+                ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
                 : garment === 'Tie'
                 ? <Tie2D colour={colour} style={tie2dStyle} stripeColour={tie2dStripe || '#ffffff'} stripeWidth={tie2dWidth} stripeGap={tie2dGap} />
                 : garment === 'Tie-old'

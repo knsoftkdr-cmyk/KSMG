@@ -1,4 +1,5 @@
 import Flat2D from './Flat2D';
+import { JERSEY_DESIGNS } from '../data/jerseyDesigns.js';
 
 // positions are measured on the picture (1110 x 1222 pixels) and converted below
 const S = 210 / 1222;
@@ -16,11 +17,31 @@ const CUFF_L = [[0, 430], [10, 432], [40, 447], [70, 462], [100, 480], [130, 494
 
 export default function Jersey2D({
   colour, pattern, patternSize, patternColour,
-  collarColour = '', cuffColour = '',
+  collarColour = '', cuffColour = '', design = 'Plain', colour2 = '#ffffff', colour3 = '#c62828',
 }) {
   return (
     <g>
       <Flat2D name="jersey" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+      {(JERSEY_DESIGNS[design] || []).map((z, i) => (
+        <g key={i}>
+          <defs>
+            <clipPath id={`jersey-zone-${i}`}>
+              <polygon points={pts(z.p)} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#jersey-zone-${i})`}>
+            <Flat2D name="jersey" colour={z.c === 3 ? colour3 : colour2} pattern="Plain" patternSize={patternSize} />
+          </g>
+        </g>
+      ))}
+      <defs>
+        <clipPath id="jersey-neck">
+          <polygon points={pts(both(OUT_L))} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#jersey-neck)">
+        <Flat2D name="jersey" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+      </g>
       {collarColour && (
         <>
           <defs>
