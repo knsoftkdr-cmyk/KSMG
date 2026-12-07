@@ -366,6 +366,44 @@ export default function DesignStudio() {
     } catch { setAiMsg('Could not reach the AI. Please try again.'); }
     setAiBusy(false);
   };
+  const [aiSet, setAiSet] = useState([]);
+  const applyItem = data => {
+    if (data.garment === 'Pair') {
+      changeGarment('Pair');
+      setFabric(data.fabric);
+      if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
+      setShirtColour(data.colour); setShirtTex('');
+      setPantColour(data.colour2); setPantTex('');
+      setPicked(true);
+      return;
+    }
+    changeGarment(data.garment);
+    setFabric(data.fabric);
+    if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
+    setColour(data.colour);
+    setPattern(data.pattern);
+    if (data.garment === 'Jersey') { setJerseyDesign(data.design); setJerseyColour2(data.colour2); setJerseyColour3(data.colour3); }
+    if (data.garment === 'Tracksuit') { setTsDesign(data.design); setTsColour2(data.colour2); setTsColour3(data.colour3); }
+    if (data.garment === 'Sports shorts') { setShDesign(data.design); setShColour2(data.colour2); setShColour3(data.colour3); }
+  };
+  const askCollection = async () => {
+    if (!user) return setAiMsg('Please log in to use the AI assistant.');
+    if (aiText.trim().length < 5) return setAiMsg('Describe the team or institution in a few words.');
+    setAiBusy(true); setAiMsg(''); setAiSet([]);
+    try {
+      const { data, error } = await supabase.functions.invoke('design-collection', { body: { prompt: aiText.trim() } });
+      if (error) {
+        let m = 'Could not get a collection. Please try again.';
+        try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch { /* ignore */ }
+        setAiMsg(m);
+      } else {
+        setAiSet(data.items);
+        applyItem(data.items[0]);
+        setAiMsg('Collection ready. Click a garment below to open it.' + (data.left >= 0 ? ` (${data.left} AI designs left today)` : ''));
+      }
+    } catch { setAiMsg('Could not reach the AI. Please try again.'); }
+    setAiBusy(false);
+  };
   const [mode, setMode] = useState('2d');
   const features = useFeatures();
   const threeOn = features.on.threeD;
@@ -864,6 +902,16 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 <span>Describe your uniform (AI)</span>
                 <textarea rows="2" maxLength={300} value={aiText} onChange={e => setAiText(e.target.value)} placeholder="e.g. navy football jersey with white side panels and red trim" />
                 <button type="button" className="btn gold" disabled={aiBusy} onClick={askAi}>{aiBusy ? 'Designing...' : 'Create design with AI'}</button>
+                <button type="button" className="btn ghost" disabled={aiBusy} onClick={askCollection}>{aiBusy ? 'Designing...' : 'Create a full collection'}</button>
+                {aiSet.length > 0 && (
+                  <div className="ds-swatches" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    {aiSet.map(it => (
+                      <button key={it.garment} type="button" className={garment === it.garment ? 'btn gold' : 'btn ghost'} onClick={() => applyItem(it)}>
+                        <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: it.colour, border: '1px solid #999', marginRight: 6 }} />{it.garment === 'Pair' ? 'Shirt + trousers' : it.garment}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {aiMsg && <small className="ds-hint" role="status">{aiMsg}</small>}
                 <small className="ds-hint">Do not type personal details. AI gives a starting design, you can change anything.</small>
               </div>
