@@ -4,7 +4,7 @@ import { useAuth } from '../services/auth.jsx';
 import usePageMeta from '../hooks/usePageMeta.js';
 
 export default function Login() {
-  const { user, role, signIn, signUp, signOut } = useAuth();
+  const { user, role, signIn, signUp, signOut, updatePassword } = useAuth();
   const nav = useNavigate();
   const location = useLocation();
   const from = location.state?.from || '';
@@ -17,12 +17,25 @@ export default function Login() {
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [newPw, setNewPw] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
 
   useEffect(() => {
     if (user && from) nav(from, { replace: true });
   }, [user, from, nav]);
 
   const switchMode = m => { setMode(m); setErr(''); setInfo(''); };
+    const changePw = async e => {
+    e.preventDefault();
+    setPwMsg('');
+    if (newPw.length < 8) return setPwMsg('Password must be at least 8 characters.');
+    setBusy(true);
+    const { error } = await updatePassword(newPw);
+    setBusy(false);
+    if (error) return setPwMsg(error.message || 'Could not change the password.');
+    setNewPw('');
+    setPwMsg('Password changed. Use it next time you log in.');
+  };
 
   const submit = async e => {
     e.preventDefault();
@@ -57,6 +70,11 @@ export default function Login() {
       <section className="wrap narrow">
         <h1>You are logged in</h1>
         <p>{user.email} ({role})</p>
+                <form onSubmit={changePw}>
+          <label>New password<input type="password" value={newPw} onChange={e => setNewPw(e.target.value)} required autoComplete="new-password" /></label>
+          {pwMsg && <p role="status">{pwMsg}</p>}
+          <button className="btn gold" disabled={busy}>Change password</button>
+        </form>
         <button className="btn ghost" onClick={signOut}>Log out</button>
       </section>
     );

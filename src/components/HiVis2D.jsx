@@ -57,12 +57,12 @@ export default function HiVis2D({
   colour, pattern, patternSize, patternColour,
   tape = 'Bands and straps', tapeWidth = 'Medium', tapeColour = '',
   pocket = 'Two', pocketSize = 'Medium', pocketShape = 'Square', pocketColour = '',
-  zip = 'None', zipColour = '#222222',
+  zip = 'None', zipColour = '#222222', trimColour = '',
 }) {
   const pFill = pocketColour || colour || '#ffffff';
   return (
     <g>
-      <Flat2D name="hi-vis-jacket" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+      <Flat2D name="hi-vis-jacket" trimColour={trimColour} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
       <Tape layout={tape} width={tapeWidth} colour={tapeColour || '#e4e6e8'} />
       <Zip style={zip} colour={zipColour} />
       {pocket !== 'None' && (

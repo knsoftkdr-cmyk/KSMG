@@ -1,6 +1,12 @@
 import Flat2D from './Flat2D';
 
 const SIZE = { Small: 0.8, Medium: 1, Large: 1.25 };
+const S = 210 / 1226;
+const X0 = (200 - 1232 * S) / 2;
+const T = ([x, y]) => [X0 + S * x, 5 + S * y];
+const COLLAR_OUT = [[520,5],[505,30],[498,60],[495,92],[515,117],[550,140],[585,152],[598,153],[636,153],[680,142],[720,115],[740,85],[740,65],[728,20],[720,5]];
+const COLLAR_IN = [[520,18],[535,65],[570,95],[592,112],[596,150],[638,150],[640,102],[670,85],[705,65],[722,35],[718,10]];
+const ringD = [COLLAR_OUT, COLLAR_IN].map(l => 'M' + l.map(p => T(p).join(',')).join(' L') + ' Z').join(' ');
 const BTN = { Small: 1.6, Medium: 2.3, Large: 3.2 };
 
 // boxes in the picture frame: [x, y, w, h]  (top edge stays fixed)
@@ -55,6 +61,7 @@ export default function ChefCoat2D({
   colour, pattern, patternSize, patternColour,
   pocket = 'Chest', pocketSize = 'Medium', pocketShape = 'Square', pocketColour = '',
   buttons = 'Double', buttonSize = 'Medium', buttonShape = 'Round', buttonColour = '#ffffff',
+    neckColour = '',
 }) {
   const pFill = pocketColour || colour || '#ffffff';
   const r = BTN[buttonSize] || 2.3;
@@ -62,6 +69,16 @@ export default function ChefCoat2D({
   return (
     <g transform="translate(8 8) scale(0.92)">
       <Flat2D name="chef-coat" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+            {neckColour && (
+        <>
+          <defs>
+            <clipPath id="chef-neck"><path d={ringD} clipRule="evenodd" /></clipPath>
+          </defs>
+          <g clipPath="url(#chef-neck)">
+            <Flat2D name="chef-coat" colour={neckColour} pattern="Plain" patternSize={patternSize} />
+          </g>
+        </>
+      )}
       {pocket === 'Three' && (
         <>
           <Pocket box={HIP_L} size={pocketSize} shape={pocketShape} fill={pFill} />

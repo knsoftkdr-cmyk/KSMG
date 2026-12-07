@@ -1,5 +1,11 @@
 import Flat2D from './Flat2D';
 import { Pocket } from './Pocket2D';
+const S = 210 / 1238;
+const X0 = (200 - 675 * S) / 2;
+const T = ([x, y]) => [X0 + S * x, 5 + S * y];
+const COL_L = [[283,5],[255,40],[254,95],[300,75],[302,60],[290,25]];
+const COL_R = [[396,5],[420,47],[420,95],[375,75],[372,62],[390,25]];
+const pts = l => l.map(p => T(p).join(',')).join(' ');
 
 const CHEST_L = [81, 44, 12, 13];
 const CHEST_R = [109, 44, 12, 13];
@@ -23,11 +29,25 @@ export default function Coverall2D({
   colour, pattern, patternSize, patternColour,
   pocket = 'Four', pocketSize = 'Medium', pocketShape = 'Square', pocketColour = '',
   zip = 'None', zipColour = '#222222',
+    neckColour = '',
 }) {
   const pFill = pocketColour || colour || '#ffffff';
   return (
     <g>
       <Flat2D name="coverall" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+            {neckColour && (
+        <>
+          <defs>
+            <clipPath id="cov-neck">
+              <polygon points={pts(COL_L)} />
+              <polygon points={pts(COL_R)} />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#cov-neck)">
+            <Flat2D name="coverall" colour={neckColour} pattern="Plain" patternSize={patternSize} />
+          </g>
+        </>
+      )}
       <Zip style={zip} colour={zipColour} />
       {pocket !== 'None' && (
         <>

@@ -1,6 +1,12 @@
 import Flat2D from './Flat2D';
 
 const SIZE = { Small: 0.8, Medium: 1, Large: 1.25 };
+const S = 210 / 1230;
+const X0 = (200 - 1016 * S) / 2;
+const T = ([x, y]) => [X0 + S * x, 5 + S * y];
+const LAPEL_L = [[425,5],[400,35],[375,70],[354,120],[400,137],[372,167],[400,200],[440,260],[465,305],[487,360],[495,400],[480,350],[460,280],[437,200],[431,100],[425,30]];
+const LAPEL_R = [[582,5],[600,25],[645,70],[662,130],[620,139],[647,167],[620,200],[580,260],[557,305],[532,360],[522,400],[540,320],[552,250],[570,180],[585,100],[592,40]];
+const pts = l => l.map(p => T(p).join(',')).join(' ');
 const BTN = { Small: 1.4, Medium: 2, Large: 2.8 };
 
 // pocket boxes in the 200 x 220 preview: [x, y, w, h] (top edge stays fixed)
@@ -39,6 +45,7 @@ function Pocket({ box, size, fill }) {
 export default function LabCoat2D({
   colour, pattern, patternSize, patternColour,
   pocket = 'Two', pocketSize = 'Medium', pocketColour = '',
+    neckColour = '',
   buttons = 'None', buttonSize = 'Medium', buttonColour = '#ffffff',
 }) {
   const pFill = pocketColour || colour || '#ffffff';
@@ -47,6 +54,19 @@ export default function LabCoat2D({
   return (
     <g>
       <Flat2D name="lab-coat" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+            {neckColour && (
+        <>
+          <defs>
+            <clipPath id="lab-neck">
+              <polygon points={pts(LAPEL_L)} />
+              <polygon points={pts(LAPEL_R)} />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#lab-neck)">
+            <Flat2D name="lab-coat" colour={neckColour} pattern="Plain" patternSize={patternSize} />
+          </g>
+        </>
+      )}
       {pocket !== 'None' && (
         <>
           <Pocket box={HIP_L} size={pocketSize} fill={pFill} />

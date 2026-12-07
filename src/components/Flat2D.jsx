@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function hexToRgb(h) {
   const n = parseInt(h.slice(1), 16);
@@ -10,8 +10,10 @@ const PERIOD = { Small: 9, Medium: 15, Large: 26 };
 
 // One flat garment picture (skirt, pinafore, blazer) tinted to any colour,
 // with optional checks or stripes. Fits inside the 200 x 220 preview.
-export default function Flat2D({ name, colour, pattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff' }) {
+export default function Flat2D({ name, colour, pattern = 'Plain', patternSize = 'Medium', patternColour = '#ffffff', trimColour = '' }) {
   const [out, setOut] = useState(null);
+  const [prev, setPrev] = useState(null);
+  const last = useRef(null);
 
   useEffect(() => {
     let off = false;
@@ -26,6 +28,7 @@ export default function Flat2D({ name, colour, pattern = 'Plain', patternSize = 
       const d = x.getImageData(0, 0, w, h);
       const p = d.data;
       const base = hexToRgb(okHex(colour) ? colour : '#0a1330');
+      const trim = okHex(trimColour) ? hexToRgb(trimColour) : null;
       const pcol = hexToRgb(okHex(patternColour) ? patternColour : '#ffffff');
       const per = PERIOD[patternSize] || 15;
       const band = per * 0.3;
@@ -48,20 +51,34 @@ export default function Flat2D({ name, colour, pattern = 'Plain', patternSize = 
           }
         }
         const dark = lumOfC(col) < 0.3;
+        const wt = trim ? Math.max(0, Math.min(1, (0.5 - lum) / 0.15)) : 0;
+        const ft = 0.7 + 0.3 * Math.min(1, lum / 0.35);
+        const trimDark = trim && lumOfC(trim) < 0.3;
         for (let t = 0; t < 3; t++) {
           const v = dark ? col[t] + (1 - f) * 190 : col[t] * f;
-          p[o + t] = Math.max(0, Math.min(255, v));
+          let r = v;
+          if (wt > 0) {
+            const tv = trimDark ? trim[t] + (1 - ft) * 190 : trim[t] * ft;
+            r = v * (1 - wt) + tv * wt;
+          }
+          p[o + t] = Math.max(0, Math.min(255, r));
         }
       }
       x.putImageData(d, 0, 0);
-      setOut({ url: c.toDataURL('image/png'), ratio: w / h });
+      const nx = { url: c.toDataURL('image/png'), ratio: w / h };
+      setPrev(last.current); last.current = nx; setOut(nx);
     };
     im.src = `/images/2d/${name}.webp`;
     return () => { off = true; };
-  }, [name, colour, pattern, patternSize, patternColour]);
+  }, [name, colour, pattern, patternSize, patternColour, trimColour]);
 
   if (!out) return null;
   const H = 210;
   const W = H * out.ratio;
-  return <image href={out.url} x={(200 - W) / 2} y="5" width={W} height={H} preserveAspectRatio="xMidYMid meet" />;
+  return (
+    <>
+      {prev && <image href={prev.url} x={(200 - H * prev.ratio) / 2} y="5" width={H * prev.ratio} height={H} preserveAspectRatio="xMidYMid meet" />}
+      <image key={out.url} className="f2d-fade" href={out.url} x={(200 - W) / 2} y="5" width={W} height={H} preserveAspectRatio="xMidYMid meet" />
+    </>
+  );
 }

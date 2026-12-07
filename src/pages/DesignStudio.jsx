@@ -32,7 +32,12 @@ import Gown2D from '../components/Gown2D.jsx';
 import Jersey2D from '../components/Jersey2D.jsx';
 import { JERSEY_DESIGNS } from '../data/jerseyDesigns.js';
 import { POLO_DESIGNS } from '../data/poloDesigns.js';
+import { TRACKSUIT_DESIGNS } from '../data/tracksuitDesigns.js';
+import { supabase } from '../services/supabase.js';
+import { SHORTS_DESIGNS } from '../data/shortsDesigns.js';
+import SportsShorts2D from '../components/SportsShorts2D.jsx';
 import Tie2D from '../components/Tie2D.jsx';
+import Tracksuit2D from '../components/Tracksuit2D.jsx';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
@@ -109,7 +114,7 @@ const EMPTY_PQ = { mShirt: EMPTY_QTY, mPant: EMPTY_QTY, fShirt: EMPTY_QTY, fSkir
 const LOGO_POS = {
   Shirt: [118, 50], Pair: [118, 50], Trousers: [108, 28], Apron: [85, 80], Skirt: [105, 40], Pinafore: [84, 75],
   Blazer: [120, 60], Jersey: [118, 50], 'Polo shirt': [118, 50], 'Scrub top': [116, 52], 'Lab coat': [118, 60], 'Chef coat': [118, 52],
-  'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50], Tie: [100, 60],
+  'Salon wear': [114, 48], Coverall: [116, 48], 'Hi-vis jacket': [118, 56], Gown: [116, 50], Tie: [100, 60], Tracksuit: [72, 48], 'Sports shorts': [100, 30],
 };
 
 const LOGO_START = { dx: 0, dy: 0, size: 32, rot: 0 };
@@ -142,6 +147,26 @@ function Chip({ colour, tex }) {
   return tex
     ? <img src={tex.replace('/textures/', '/textures/thumbs/')} alt="" width="24" height="24" style={{ ...st, objectFit: 'cover' }} />
     : <span style={{ ...st, background: colour }} />;
+}
+
+// Number that rolls smoothly from the old value to the new one
+function Roll({ value, money }) {
+  const [shown, setShown] = useState(Number(value) || 0);
+  useEffect(() => {
+    const from = shown, to = Number(value) || 0;
+    if (from === to) return undefined;
+    let raf, t0;
+    const step = t => {
+      if (!t0) t0 = t;
+      const k = Math.min(1, (t - t0) / 600);
+      setShown(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return <>{money ? '₹' : ''}{shown.toLocaleString('en-IN')}</>;
 }
 
 class Boundary extends Component {
@@ -219,6 +244,19 @@ export default function DesignStudio() {
   const [scrubPocketSize, setScrubPocketSize] = useState('Medium');
   const [scrubPocketShape, setScrubPocketShape] = useState('Square');
   const [scrubPocketColour, setScrubPocketColour] = useState('');
+  const [scrubNeckColour, setScrubNeckColour] = useState('');
+  const [labNeckColour, setLabNeckColour] = useState('');
+  const [chefNeckColour, setChefNeckColour] = useState('');
+  const [coverNeckColour, setCoverNeckColour] = useState('');
+  const [salonNeckColour, setSalonNeckColour] = useState('');
+  const [hvTrimColour, setHvTrimColour] = useState('');
+  const [tsPantColour, setTsPantColour] = useState('');
+  const [tsDesign, setTsDesign] = useState('Plain');
+  const [tsColour2, setTsColour2] = useState('#ffffff');
+  const [tsColour3, setTsColour3] = useState('#c62828');
+  const [shDesign, setShDesign] = useState('Plain');
+  const [shColour2, setShColour2] = useState('#ffffff');
+  const [shColour3, setShColour3] = useState('#c62828');
   const [salonPocket, setSalonPocket] = useState('Two');
   const [salonPocketSize, setSalonPocketSize] = useState('Medium');
   const [salonPocketShape, setSalonPocketShape] = useState('Square');
@@ -301,10 +339,37 @@ export default function DesignStudio() {
     if (g === 'Pair') setMode('3d');
     setGarment(g);
   };
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState('');
+  const askAi = async () => {
+    if (!user) return setAiMsg('Please log in to use the AI assistant.');
+    if (aiText.trim().length < 5) return setAiMsg('Describe the uniform in a few words.');
+    setAiBusy(true); setAiMsg('');
+    try {
+      const { data, error } = await supabase.functions.invoke('design-ai', { body: { prompt: aiText.trim() } });
+      if (error) {
+        let m = 'Could not get a design. Please try again.';
+        try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch { /* ignore */ }
+        setAiMsg(m);
+      } else {
+        changeGarment(data.garment);
+        setFabric(data.fabric);
+        if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
+        setColour(data.colour);
+        setPattern(data.pattern);
+        if (data.garment === 'Jersey') { setJerseyDesign(data.design); setJerseyColour2(data.colour2); setJerseyColour3(data.colour3); }
+        if (data.garment === 'Tracksuit') { setTsDesign(data.design); setTsColour2(data.colour2); setTsColour3(data.colour3); }
+        if (data.garment === 'Sports shorts') { setShDesign(data.design); setShColour2(data.colour2); setShColour3(data.colour3); }
+        setAiMsg((data.summary || 'Design ready.') + ' You can edit everything below.' + (data.left >= 0 ? ` (${data.left} AI designs left today)` : ''));
+      }
+    } catch { setAiMsg('Could not reach the AI. Please try again.'); }
+    setAiBusy(false);
+  };
   const [mode, setMode] = useState('2d');
   const features = useFeatures();
   const threeOn = features.on.threeD;
-  const no3d = garment === 'Jersey' || garment === 'Polo shirt'; // 3D off for now (2D only)
+  const no3d = ['Jersey', 'Polo shirt', 'Tracksuit', 'Sports shorts'].includes(garment); // 3D off for now (2D only)
   useEffect(() => { if (!threeOn || no3d) setMode('2d'); }, [threeOn, no3d]);
   // 2D now works for Jersey and Polo shirt
   const [logoPos, setLogoPos] = useState(LOGO_START);
@@ -365,7 +430,7 @@ export default function DesignStudio() {
   // Everything about the design that is not a top-level column.
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
-    patternFile, panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe },
+    patternFile, panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe, scrubNeck: scrubNeckColour, gownNeck: gownNeckColour, labNeck: labNeckColour, chefNeck: chefNeckColour, coverNeck: coverNeckColour, salonNeck: salonNeckColour, hvTrim: hvTrimColour, tsPant: tsPantColour, tsDesign, tsColour2, tsColour3, shDesign, shColour2, shColour3 },
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -392,6 +457,20 @@ export default function DesignStudio() {
     setTiePattern(st.tiePattern === 'Plain' ? 'Plain' : 'Stripes');
     setTieStripe(/^#[0-9a-fA-F]{6}$/.test(st.tieStripe) ? st.tieStripe : '#e8dcc0');
     setZipColour(/^#[0-9a-f]{6}$/i.test(st.zipColour) ? st.zipColour : '#222222');
+    setScrubNeckColour(/^#[0-9a-f]{6}$/i.test(st.scrubNeck) ? st.scrubNeck : '');
+    setGownNeckColour(/^#[0-9a-f]{6}$/i.test(st.gownNeck) ? st.gownNeck : '');
+    setLabNeckColour(/^#[0-9a-f]{6}$/i.test(st.labNeck) ? st.labNeck : '');
+    setChefNeckColour(/^#[0-9a-f]{6}$/i.test(st.chefNeck) ? st.chefNeck : '');
+    setCoverNeckColour(/^#[0-9a-f]{6}$/i.test(st.coverNeck) ? st.coverNeck : '');
+    setSalonNeckColour(/^#[0-9a-f]{6}$/i.test(st.salonNeck) ? st.salonNeck : '');
+    setHvTrimColour(/^#[0-9a-f]{6}$/i.test(st.hvTrim) ? st.hvTrim : '');
+    setTsPantColour(/^#[0-9a-f]{6}$/i.test(st.tsPant) ? st.tsPant : '');
+    setTsDesign(Object.keys(TRACKSUIT_DESIGNS).includes(st.tsDesign) ? st.tsDesign : 'Plain');
+    setTsColour2(/^#[0-9a-f]{6}$/i.test(st.tsColour2) ? st.tsColour2 : '#ffffff');
+    setTsColour3(/^#[0-9a-f]{6}$/i.test(st.tsColour3) ? st.tsColour3 : '#c62828');
+    setShDesign(Object.keys(SHORTS_DESIGNS).includes(st.shDesign) ? st.shDesign : 'Plain');
+    setShColour2(/^#[0-9a-f]{6}$/i.test(st.shColour2) ? st.shColour2 : '#ffffff');
+    setShColour3(/^#[0-9a-f]{6}$/i.test(st.shColour3) ? st.shColour3 : '#c62828');
   };
 
   // Pricing rates from Supabase
@@ -418,7 +497,7 @@ export default function DesignStudio() {
 
   // Undo / redo
   const [hist, setHist] = useState({ list: [], i: -1 });
-  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe]);
+  const snap = useMemo(() => ({ industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe, scrubNeckColour, gownNeckColour, labNeckColour, chefNeckColour, coverNeckColour, salonNeckColour, hvTrimColour, tsPantColour, tsDesign, tsColour2, tsColour3, shDesign, shColour2, shColour3 }), [industry, garment, fabric, colour, decoration, pattern, qty, shirtColour, shirtTex, pantColour, pantTex, panels, collarStyle, sleeve, pocket, buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe, scrubNeckColour, gownNeckColour, labNeckColour, chefNeckColour, coverNeckColour, salonNeckColour, hvTrimColour, tsPantColour, tsDesign, tsColour2, tsColour3, shDesign, shColour2, shColour3]);
   useEffect(() => {
     const t = setTimeout(() => setHist(h => {
       if (h.i >= 0 && JSON.stringify(h.list[h.i]) === JSON.stringify(snap)) return h;
@@ -450,7 +529,20 @@ export default function DesignStudio() {
     if (s.tieColour) setTieColour(s.tieColour);
     if (s.tiePattern) setTiePattern(s.tiePattern);
     if (s.tieStripe) setTieStripe(s.tieStripe);
-    if (s.zipColour) setZipColour(s.zipColour);
+        setScrubNeckColour(s.scrubNeckColour || '');
+    setGownNeckColour(s.gownNeckColour || '');
+    setLabNeckColour(s.labNeckColour || '');
+    setChefNeckColour(s.chefNeckColour || '');
+    setCoverNeckColour(s.coverNeckColour || '');
+    setSalonNeckColour(s.salonNeckColour || '');
+    setHvTrimColour(s.hvTrimColour || '');
+    setTsPantColour(s.tsPantColour || '');
+    setTsDesign(s.tsDesign || 'Plain');
+    setTsColour2(s.tsColour2 || '#ffffff');
+    setTsColour3(s.tsColour3 || '#c62828');
+    setShDesign(s.shDesign || 'Plain');
+    setShColour2(s.shColour2 || '#ffffff');
+    setShColour3(s.shColour3 || '#c62828');
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
   const redo = () => { if (hist.i < hist.list.length - 1) { applySnap(hist.list[hist.i + 1]); setHist(h => ({ ...h, i: h.i + 1 })); } };
@@ -768,6 +860,13 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
 
           {tab === 'style' && (
             <>
+              <div className="ds-field">
+                <span>Describe your uniform (AI)</span>
+                <textarea rows="2" maxLength={300} value={aiText} onChange={e => setAiText(e.target.value)} placeholder="e.g. navy football jersey with white side panels and red trim" />
+                <button type="button" className="btn gold" disabled={aiBusy} onClick={askAi}>{aiBusy ? 'Designing...' : 'Create design with AI'}</button>
+                {aiMsg && <small className="ds-hint" role="status">{aiMsg}</small>}
+                <small className="ds-hint">Do not type personal details. AI gives a starting design, you can change anything.</small>
+              </div>
               <label>Industry
                 <select value={industry} onChange={e => setIndustry(e.target.value)}>
                   {INDUSTRIES.map(i => <option key={i.slug} value={i.slug}>{i.name}</option>)}
@@ -1043,6 +1142,23 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             </>
           )}
 
+                    {tab === 'style' && garment === 'Scrub top' && (
+            <PanelRow label="Neck trim colour" value={scrubNeckColour} onChange={setScrubNeckColour} />
+          )}
+
+                    {tab === 'style' && garment === 'Lab coat' && (
+            <PanelRow label="Collar and lapel trim colour" value={labNeckColour} onChange={setLabNeckColour} />
+          )}
+          {tab === 'style' && garment === 'Chef coat' && (
+            <PanelRow label="Collar trim colour" value={chefNeckColour} onChange={setChefNeckColour} />
+          )}
+          {tab === 'style' && garment === 'Coverall' && (
+            <PanelRow label="Collar trim colour" value={coverNeckColour} onChange={setCoverNeckColour} />
+          )}
+          {tab === 'style' && garment === 'Salon wear' && (
+            <PanelRow label="Collar trim colour" value={salonNeckColour} onChange={setSalonNeckColour} />
+          )}
+
           {tab === 'style' && garment === 'Salon wear' && (
             <>
               <label>Pocket
@@ -1112,6 +1228,10 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               )}
               <small className="ds-hint">Zip style and colour are in the Colour tab.</small>
             </>
+          )}
+
+                    {tab === 'style' && garment === 'Hi-vis jacket' && (
+            <PanelRow label="Trim colour (neck, armholes, front, hem)" value={hvTrimColour} onChange={setHvTrimColour} />
           )}
 
           {tab === 'style' && garment === 'Hi-vis jacket' && (
@@ -1306,6 +1426,39 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               )}
               <PanelRow label="Collar colour" value={jerseyCollarColour} onChange={setJerseyCollarColour} />
               <PanelRow label="Sleeve trim colour" value={jerseyCuffColour} onChange={setJerseyCuffColour} />
+            </>
+          )}
+          
+          {tab === 'style' && garment === 'Tracksuit' && (
+            <>
+              <label>Design
+                <select value={tsDesign} onChange={e => setTsDesign(e.target.value)}>
+                  {Object.keys(TRACKSUIT_DESIGNS).map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {tsDesign !== 'Plain' && (
+                <>
+                  <PanelRow label="Colour 2" value={tsColour2} onChange={setTsColour2} />
+                  <PanelRow label="Colour 3" value={tsColour3} onChange={setTsColour3} />
+                </>
+              )}
+              <PanelRow label="Pants colour" value={tsPantColour} onChange={setTsPantColour} />
+            </>
+          )}
+
+          {tab === 'style' && garment === 'Sports shorts' && (
+            <>
+              <label>Design
+                <select value={shDesign} onChange={e => setShDesign(e.target.value)}>
+                  {Object.keys(SHORTS_DESIGNS).map(b => <option key={b}>{b}</option>)}
+                </select>
+              </label>
+              {shDesign !== 'Plain' && (
+                <>
+                  <PanelRow label="Colour 2" value={shColour2} onChange={setShColour2} />
+                  <PanelRow label="Colour 3" value={shColour3} onChange={setShColour3} />
+                </>
+              )}
             </>
           )}
 
@@ -1516,6 +1669,10 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       </button>
                     </div>
                   )}
+                  <div className="ds-seg" role="group" aria-label="Chest side" style={{ alignSelf: 'start' }}>
+                    <button type="button" onClick={() => setEditPos(p => ({ ...p, dx: 0, dy: 0 }))}>Left chest</button>
+                    <button type="button" onClick={() => setEditPos(p => ({ ...p, dx: Math.round(2 * (garment === 'Tracksuit' ? 65 : 100) - 2 * lx - p.size), dy: 0 }))}>Right chest</button>
+                  </div>
                   <div className="ds-logo-ctrl">
                     <div className="ds-pad" role="group" aria-label="Move logo">
                       <button type="button" className="up" title="Up" aria-label="Move up" onClick={() => setEditPos(p => ({ ...p, dy: Math.max(-60, p.dy - 4) }))}>↑</button>
@@ -1622,7 +1779,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <Garment3D garment={garment} colour={colour} design={garment === 'Polo shirt' ? poloDesign : jerseyDesign} design2={garment === 'Polo shirt' ? poloColour2 : jerseyColour2} design3={garment === 'Polo shirt' ? poloColour3 : jerseyColour3} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : (
-            <svg viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
+            <svg key={garment} className="ds-slide" viewBox={garment === 'Pair' ? '0 0 200 320' : '0 0 200 220'} role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
               {garment === 'Pair'
                 ? <Figure2D bottom={view2d === 'boy' ? boysBottom : girlsBottom} bottomColour={pantColour} blazer={{ on: blazerOn, colour: blazerColour }} tie={{ on: tieOn, colour: tieColour, pattern: tiePattern, stripe: tieStripe }} shirt={{ colour: shirtColour, sleeve, pocket, panels, buttonColour, buttonStyle, pattern: shirtPattern, patternSize, patternColour, texture: shirtTex }} />
                 : garment === 'Shirt'
@@ -1637,20 +1794,24 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 ? <Jersey2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} collarColour={jerseyCollarColour} cuffColour={jerseyCuffColour} design={jerseyDesign} view={jerseyView} name={jerseyName} number={jerseyNumber} textColour={jerseyTextColour || '#ffffff'} team={jerseyTeam} font={jerseyFont} sleeve={jerseySleeve} colour2={jerseyColour2 || '#ffffff'} colour3={jerseyColour3 || '#c62828'} />
                 : garment === 'Tie'
                 ? <Tie2D colour={colour} style={tie2dStyle} stripeColour={tie2dStripe || '#ffffff'} stripeWidth={tie2dWidth} stripeGap={tie2dGap} />
+                : garment === 'Tracksuit'
+                ? <Tracksuit2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pantColour={tsPantColour} design={tsDesign} colour2={tsColour2 || '#ffffff'} colour3={tsColour3 || '#c62828'} />
+                : garment === 'Sports shorts'
+                ? <SportsShorts2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} design={shDesign} colour2={shColour2 || '#ffffff'} colour3={shColour3 || '#c62828'} />
                 : garment === 'Tie-old'
                 ? <Flat2D name={{ Gown: 'gown', Tie: 'tie', Jersey: 'jersey', 'Polo shirt': 'polo-shirt' }[garment]} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
                 : garment === 'Hi-vis jacket'
-                ? <HiVis2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} tape={hvTape} tapeWidth={hvTapeWidth} tapeColour={hvTapeColour} pocket={hvPocket} pocketSize={hvPocketSize} pocketShape={hvPocketShape} pocketColour={hvPocketColour} zip={zipStyle} zipColour={zipColour} />
+                ? <HiVis2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} tape={hvTape} tapeWidth={hvTapeWidth} tapeColour={hvTapeColour} pocket={hvPocket} pocketSize={hvPocketSize} pocketShape={hvPocketShape} pocketColour={hvPocketColour} trimColour={hvTrimColour} zip={zipStyle} zipColour={zipColour} />
                 : garment === 'Salon wear'
-                ? <SalonWear2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={salonPocket} pocketSize={salonPocketSize} pocketShape={salonPocketShape} pocketColour={salonPocketColour} buttons={salonButtons} buttonSize={salonButtonSize} buttonShape={salonButtonShape} buttonColour={salonButtonColour || '#ffffff'} />
+                ? <SalonWear2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={salonPocket} pocketSize={salonPocketSize} pocketShape={salonPocketShape} pocketColour={salonPocketColour} buttons={salonButtons} buttonSize={salonButtonSize} buttonShape={salonButtonShape} buttonColour={salonButtonColour || '#ffffff'} neckColour={salonNeckColour} />
                 : garment === 'Coverall'
-                ? <Coverall2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={coverPocket} pocketSize={coverPocketSize} pocketShape={coverPocketShape} pocketColour={coverPocketColour} zip={zipStyle} zipColour={zipColour} />
+                ? <Coverall2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={coverPocket} pocketSize={coverPocketSize} pocketShape={coverPocketShape} pocketColour={coverPocketColour} neckColour={coverNeckColour} zip={zipStyle} zipColour={zipColour} />
                 : garment === 'Scrub top'
-                ? <ScrubTop2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={scrubPocket} pocketSize={scrubPocketSize} pocketShape={scrubPocketShape} pocketColour={scrubPocketColour} />
+                ? <ScrubTop2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={scrubPocket} neckColour={scrubNeckColour} pocketSize={scrubPocketSize} pocketShape={scrubPocketShape} pocketColour={scrubPocketColour} />
                 : garment === 'Chef coat'
-                ? <ChefCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={chefPocket} pocketSize={chefPocketSize} pocketShape={chefPocketShape} pocketColour={chefPocketColour} buttons={chefButtons} buttonSize={chefButtonSize} buttonShape={chefButtonShape} buttonColour={chefButtonColour || '#ffffff'} />
+                ? <ChefCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={chefPocket} pocketSize={chefPocketSize} pocketShape={chefPocketShape} pocketColour={chefPocketColour} buttons={chefButtons} buttonSize={chefButtonSize} buttonShape={chefButtonShape} buttonColour={chefButtonColour || '#ffffff'} neckColour={chefNeckColour} />
                 : garment === 'Lab coat'
-                ? <LabCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={labPocket} pocketSize={labPocketSize} pocketColour={labPocketColour} buttons={labButtons} buttonSize={labButtonSize} buttonColour={labButtonColour || '#ffffff'} />
+                ? <LabCoat2D colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} pocket={labPocket} pocketSize={labPocketSize} pocketColour={labPocketColour} buttons={labButtons} buttonSize={labButtonSize}  buttonColour={labButtonColour || '#ffffff'} neckColour={labNeckColour} />
                 : ['Skirt', 'Pinafore', 'Blazer'].includes(garment)
                   ? <Flat2D name={garment.toLowerCase()} colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
                   : <GarmentArt garment={garment === 'Pair' ? 'Shirt' : garment} colour={colour} stroke={strokeColour} pattern={pattern} />}
@@ -1662,11 +1823,11 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           )}
 
           <div className="ds-total" aria-live="polite">
-            <div><span>Total quantity</span><strong>{total}</strong></div>
+            <div><span>Total quantity</span><strong><Roll value={total} /></strong></div>
             {price ? (
               <>
-                <div><span>Per piece</span><strong>₹{price.unitNet.toLocaleString('en-IN')}</strong>{price.discount > 0 && <small>{Math.round(price.discount * 100)}% bulk discount</small>}</div>
-                <div><span>Estimated total</span><strong>₹{price.total.toLocaleString('en-IN')}</strong><small>Indicative only</small></div>
+                <div><span>Per piece</span><strong><Roll value={price.unitNet} money /></strong>{price.discount > 0 && <small>{Math.round(price.discount * 100)}% bulk discount</small>}</div>
+                <div><span>Estimated total</span><strong><Roll value={price.total} money /></strong><small>Indicative only</small></div>
               </>
             ) : (
               <div className="ds-total-hint"><small>Enter sizes in step 4 to see an estimate.</small></div>

@@ -78,6 +78,10 @@ export default function Quote() {
   if (rfqId) {
     return (
       <section className="wrap narrow">
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 28 }).map((_, i) => <i key={i} style={{ '--i': i }} />)}
+        </div>
+        <svg className="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M14 27l8 8 16-17" /></svg>
         <h1>Thank you</h1>
         <p>Your quote request is received. Your reference number is:</p>
         <p className="rfq-id">{rfqId}</p>

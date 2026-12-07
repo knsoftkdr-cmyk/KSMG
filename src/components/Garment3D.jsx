@@ -882,6 +882,39 @@ function HiVisModel({ colour }) {
   );
 }
 
+function CoverallModel2({ colour }) {
+  const { scene } = useGLTF('/models/coverall/coverall.glb');
+  const zipStyle = ZIP_STYLE, zipCol = ZIP_COL, zr = [0.42, 0.88];
+  const { model, k, c } = useMemo(() => {
+    const m = scene.clone(true);
+    m.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone();
+      o.material.side = THREE.DoubleSide;
+      o.material.metalness = 0;
+      o.material.roughness = 0.85;
+    });
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    makeZip(m, zipStyle, zipCol, zr[0], zr[1]).forEach(z => m.add(z));
+    return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z), c };
+  }, [scene, zipStyle, zipCol]);
+  useEffect(() => {
+    model.traverse(o => {
+      if (!o.isMesh || o.userData.part) return;
+      o.castShadow = false; o.receiveShadow = false; o.userData.shadowSet = true;
+      o.material.color.set(colour);
+      o.material.needsUpdate = true;
+    });
+  }, [model, colour]);
+  return (
+    <group scale={k}>
+      <primitive object={model} position={[-c.x, -c.y, -c.z]} />
+    </group>
+  );
+}
+
 function CoverallModel({ colour }) {
   const { scene } = useGLTF('/models/coverall/coverall.glb');
   const zipStyle = ZIP_STYLE, zipCol = ZIP_COL, zr = [0.42, 0.88];
@@ -1331,6 +1364,7 @@ function TieOnSet({ colour, pattern = 'Plain', stripe = '#ffffff', sleeve = 'Hal
   useEffect(() => {
     const sz = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
     const fq = 1.3 / Math.max(sz.x, sz.y, sz.z);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.shadowSet = true; } });
     model.traverse(o => {
       if (!o.isMesh) return;
       o.material.color.set(colour);
@@ -1423,6 +1457,7 @@ function GownModel({ colour }) {
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     m.position.set(-c.x, -c.y, -c.z);
+    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.shadowSet = true; } });
     return { model: m, k: 2.6 / size.y };
   }, [scene]);
   useEffect(() => {
@@ -1648,6 +1683,7 @@ function TieModel({ colour }) {
     const size = box.getSize(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     m.position.set(-c.x, -c.y, -c.z);
+    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.shadowSet = true; } });
     return { model: m, k: 2.6 / Math.max(size.x, size.y, size.z) };
   }, [scene]);
   useEffect(() => {
@@ -1731,7 +1767,7 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
           </button>
           <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', borderRadius: 'inherit', background: 'radial-gradient(ellipse 70% 75% at 50% 52%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.35) 70%, rgba(0,0,0,0.75) 100%)' }} />
           <Canvas shadows gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 5.4], fov: 40 }} dpr={[1, 2]}>
-            <StudioLights shadows />
+            <StudioLights />
             
             <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8}>
               {garment === 'Shirt'
@@ -1761,11 +1797,11 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
                                   : garment === 'Tie'
                                     ? <TieModel colour={colour} />
                                   : garment === 'Coverall'
-                                    ? <CoverallModel colour={colour} />
+                                    ? <CoverallModel2 colour={colour} />
                                     : <Garment garment={garment} colour={colour} pattern={pattern} />}
               {logo()}
             </group></Float></Suspense>
-            <StageExtras fabric={fabric} shadows /><WrinkleAll />
+            <StageExtras fabric={fabric} /><WrinkleAll />
             <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10}
               mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
               touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }} />
@@ -1825,7 +1861,7 @@ export function CarouselItem({ garment }) {
   if (garment === 'Scrub top' || garment === 'Salon wear') return <ScrubTopModel colour="#2a8f8a" pattern="Plain" />;
   if (garment === 'Lab coat') return <LabCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Chef coat') return <ChefCoatModel colour="#ffffff" pattern="Plain" />;
-  if (garment === 'Coverall') return <CoverallModel colour="#1f4e8c" />;
+  if (garment === 'Coverall') return <CoverallModel2 colour="#1f4e8c" />;
   if (garment === 'Hi-vis jacket') return <HiVisModel colour="#e8c300" />;
   if (garment === 'Gown') return <GownModel colour="#7a1f2b" />;
   if (garment === 'Tie') return <TieModel colour="#7a1f2b" />;

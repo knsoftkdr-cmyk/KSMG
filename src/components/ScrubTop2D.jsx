@@ -2,6 +2,13 @@ import Flat2D from './Flat2D';
 
 const SIZE = { Small: 0.8, Medium: 1, Large: 1.25 };
 
+// neck band measured on the picture (1157 x 1229 pixels) and converted below
+const S = 210 / 1229;
+const X0 = (200 - 1157 * S) / 2;
+const T = ([x, y]) => [X0 + S * x, 5 + S * y];
+const NECK = [[447, 0], [405, 42], [580, 343], [748, 42], [705, 0], [579, 250]];
+const NECK_PTS = NECK.map(p => T(p).join(',')).join(' ');
+
 // boxes in the 200 x 220 preview: [x, y, w, h]  (top edge stays fixed)
 const CHEST = [122, 80, 17, 18];
 const HIP_L = [56, 152, 21, 24];
@@ -46,11 +53,24 @@ function Pocket({ box, size, shape, fill }) {
 export default function ScrubTop2D({
   colour, pattern, patternSize, patternColour,
   pocket = 'Three', pocketSize = 'Medium', pocketShape = 'Square', pocketColour = '',
+  neckColour = '',
 }) {
   const pFill = pocketColour || colour || '#ffffff';
   return (
     <g>
       <Flat2D name="scrub-top" colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} />
+      {neckColour && (
+        <>
+          <defs>
+            <clipPath id="scrub-neck">
+              <polygon points={NECK_PTS} />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#scrub-neck)">
+            <Flat2D name="scrub-top" colour={neckColour} pattern="Plain" patternSize={patternSize} />
+          </g>
+        </>
+      )}
       {pocket !== 'None' && (
         <>
           <Pocket box={HIP_L} size={pocketSize} shape={pocketShape} fill={pFill} />

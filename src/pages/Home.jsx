@@ -53,7 +53,13 @@ export default function Home() {
   useEffect(() => { getAll('products').then(r => setFeat(r.sort((a, b) => b.createdAt - a.createdAt).slice(0, 4))); }, []);
   return (
     <>
-      <section className="hero">
+      <section className="hero"
+        onMouseMove={e => {
+          const r = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5) * 2);
+          e.currentTarget.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5) * 2);
+        }}
+        onMouseLeave={e => { e.currentTarget.style.setProperty('--mx', 0); e.currentTarget.style.setProperty('--my', 0); }}>
         <svg className="stitch" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g fill="none" strokeLinecap="round" strokeDasharray="14 12">
             <path d="M-20 520 C 300 420, 520 640, 820 500 S 1260 300, 1480 380" stroke="#c9a24a" strokeWidth="3" />
@@ -71,7 +77,13 @@ export default function Home() {
         </div>
 
         <div className="hero-in">
-          <h1>Every profession. Every institution.</h1>
+          <h1>
+            {['Every', 'profession.', 'Every', 'institution.'].map((w, i) => (
+              <R.Fragment key={i}>
+                <span className="hw" style={{ animationDelay: `${0.15 + i * 0.18}s, ${1.4 + i * 0.25}s` }}>{w}</span>{' '}
+              </R.Fragment>
+            ))}
+          </h1>
           <p>One supplier for school, hospital, office, hotel and factory uniforms. Browse the catalogue, then send your quantities for a quotation.</p>
           <div className="row">
             <Link className="btn gold" to="/quote">Request a quote</Link>
@@ -80,9 +92,30 @@ export default function Home() {
         </div>
       </section>
 
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map(k => (
+            <span key={k}>
+              {['School uniforms', 'Hospital scrubs', 'Corporate wear', 'Hotel uniforms', 'Factory workwear', 'Chef coats', 'Sports jerseys', 'Tracksuits', 'Lab coats', 'Hi-vis jackets'].map(w => <em key={w + k}>{w}</em>)}
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="wrap showcase" id="industries">
   <h2>Fifteen industries, one supplier</h2>
-  <div className="show-grid">
+  <div className="show-grid"
+    onMouseMove={e => {
+      const c = e.target.closest ? e.target.closest('.show-card') : null;
+      e.currentTarget.querySelectorAll('.show-card').forEach(k => { if (k !== c) k.style.rotate = ''; });
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      const deg = Math.min(1, Math.hypot(px, py) * 2) * 9;
+      c.style.rotate = `${-py} ${px} 0 ${deg}deg`;
+    }}
+    onMouseLeave={e => e.currentTarget.querySelectorAll('.show-card').forEach(k => { k.style.rotate = ''; })}>
     {INDUSTRIES.map((i, n) => (
       <div className="show-item" key={i.slug}>
         <Link to={`/industries/${i.slug}`} className="show-card" style={{ animationDelay: `${(n % 5) * 0.6}s` }}>

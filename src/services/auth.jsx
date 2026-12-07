@@ -31,6 +31,7 @@ export function AuthProvider({ children }) {
       email, password, options: { data: { full_name: fullName } },
     }),
     signOut: () => supabase.auth.signOut(),
+    updatePassword: password => supabase.auth.updateUser({ password }),
   };
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

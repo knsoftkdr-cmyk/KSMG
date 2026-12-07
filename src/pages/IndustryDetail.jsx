@@ -34,7 +34,7 @@ export default function IndustryDetail() {
     <>
       <div className={`banner ${bdClass(slug)} ind-banner`}>
         <img key={slug} className="ind-banner-img" src={`/images/banners/${slug}.webp`} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} />
-        <div><h1>{ind.name}</h1><p>{TAG[slug] || ind.blurb}</p></div>
+        <div key={slug}><h1>{ind.name}</h1><p>{TAG[slug] || ind.blurb}</p></div>
       </div>
       <section className="wrap">
         <h2>What we make</h2>
