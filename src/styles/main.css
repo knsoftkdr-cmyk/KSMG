@@ -1603,3 +1603,18 @@ html, body { max-width: 100%; overflow-x: clip; }
 
 /* Close button must stay on top and clickable */
 .cs-modal-in > .cs-close{animation:none;z-index:20}
+
+/* Mega menu: solid background (fixes see-through patch) */
+@media(min-width:900px){
+  .mega-panel{background:#fffaf2 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid rgba(121,11,19,.25);box-shadow:0 18px 40px rgba(11,27,63,.18)}
+  :root[data-theme=dark] .mega-panel{background:#111a36 !important;border-color:rgba(255,255,255,.16)}
+  :root[data-theme=dark] .mega-grid a{color:#f3efe4}
+  :root[data-theme=dark] .mega-grid a:hover,:root[data-theme=dark] .mega-grid a:focus-visible{background:rgba(255,255,255,.08);color:#fff}
+  :root[data-theme=dark] .mega-panel .mega-all{color:#ff8a80}
+}
+
+/* Products mega menu: open right under the Products link */
+@media(min-width:900px){
+  .mega:has(> a[href="/products"]) .mega-panel{position:absolute !important;top:100% !important;left:0 !important;right:auto !important;margin-top:6px !important;width:min(760px,calc(100vw - 32px)) !important}
+}
+
