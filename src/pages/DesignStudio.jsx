@@ -677,6 +677,12 @@ const addToOrder = () => {
   setMsg(`${garment} added to your order.`);
 };
 const removeFromOrder = id => setOrder(o => o.filter(x => x.id !== id));
+const addSetToOrder = () => {
+  if (total < 1) return setAiMsg('Enter sizes in step 4 first. The same sizes are used for every garment in the set.');
+  const nm = c => (COLOURS.find(x => x[1] === c) || ['Custom ' + c])[0];
+  setOrder(o => [...o, ...aiSet.map((it, i) => ({ id: Date.now() + i, garment: it.garment, colour: it.colour, colourName: nm(it.colour), pattern: it.pattern, fabric: it.fabric, decoration, sizes: { ...qty }, total, hasLogo: !!logoUrl }))]);
+  setAiMsg(`${aiSet.length} garments added to your order. See "My order" on the right.`);
+};
 const orderTotal = order.reduce((a, l) => a + l.total, 0);
 const orderLines = order.map(l => {
   const p = estimate({ garment: l.garment, fabric: l.fabric, decoration: l.decoration, pattern: l.pattern, total: orderTotal });
@@ -912,6 +918,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                     ))}
                   </div>
                 )}
+                {aiSet.length > 0 && <button type="button" className="btn gold" onClick={addSetToOrder}>Add all to order</button>}
                 {aiMsg && <small className="ds-hint" role="status">{aiMsg}</small>}
                 <small className="ds-hint">Do not type personal details. AI gives a starting design, you can change anything.</small>
               </div>

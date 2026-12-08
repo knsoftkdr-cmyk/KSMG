@@ -1624,3 +1624,14 @@ html, body { max-width: 100%; overflow-x: clip; }
   .mega:has(> a[href="/products"]) .mega-panel{position:absolute !important;top:100% !important;left:auto !important;right:16px !important;margin-top:0 !important;width:min(760px,calc(100vw - 32px)) !important}
   .mega:has(> a[href="/products"]) .mega-panel::before{top:-40px;height:40px}
 }
+
+/* ===== Industry cards: only image fit (animations unchanged) ===== */
+@media(min-width:901px){
+  .show-grid{grid-auto-rows:300px}
+  .show-grid .show-item:nth-child(n){grid-column:span 3}
+  .show-grid .show-item:nth-child(n+13){grid-column:span 4}
+}
+.show-grid .show-item .show-card img{opacity:1;object-fit:cover;object-position:50% 20%!important}
+.show-grid .show-item:nth-child(15) .show-card img{object-position:50% 35%!important}
+.show-grid .show-item .show-cap{padding:8px 14px;background:rgba(255,255,255,.72)}
+.show-grid .show-item .show-cap strong{font-size:1.15rem}

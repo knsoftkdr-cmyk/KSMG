@@ -4,6 +4,7 @@ import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
 import RequireRole from './components/RequireRole.jsx';
+import IntroLoader from './components/IntroLoader.jsx';
 import { CONTENT } from './data/content.js';
 
 const Industries = lazy(() => import('./pages/Industries.jsx'));
@@ -23,6 +24,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Pricing = lazy(() => import('./pages/Pricing.jsx'));
 const FabricsAdmin = lazy(() => import('./pages/FabricsAdmin.jsx'));
 const TemplatesAdmin = lazy(() => import('./pages/TemplatesAdmin.jsx'));
+const AiUsage = lazy(() => import('./pages/AiUsage.jsx'));
 const MyRequests = lazy(() => import('./pages/MyRequests.jsx'));
 const MyDashboard = lazy(() => import('./pages/MyDashboard.jsx'));
 const Credits = lazy(() => import('./pages/Credits.jsx'));
@@ -41,6 +43,7 @@ export default function App() {
   return (
     <>
        <a href="#main" className="skip" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
+      <IntroLoader />
       <Navbar />
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<section className="wrap"><p>Loading...</p></section>}>
@@ -62,6 +65,7 @@ export default function App() {
           <Route path="/admin/pricing" element={<RequireRole roles={['product_manager', 'super_admin']}><Pricing /></RequireRole>} />
           <Route path="/admin/fabrics" element={<RequireRole roles={['product_manager', 'super_admin']}><FabricsAdmin /></RequireRole>} />
           <Route path="/admin/templates" element={<RequireRole roles={['product_manager', 'super_admin']}><TemplatesAdmin /></RequireRole>} />
+          <Route path="/admin/ai-usage" element={<RequireRole roles={['super_admin']}><AiUsage /></RequireRole>} />
           <Route path="/admin/staff" element={<RequireRole roles={['super_admin']}><Staff /></RequireRole>} />
           <Route path="/my-requests" element={<MyRequests />} />
           <Route path="/my-dashboard" element={<MyDashboard />} />

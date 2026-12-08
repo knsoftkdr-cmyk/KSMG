@@ -7,6 +7,7 @@ import CompanyVideo from '../components/CompanyVideo.jsx';
 import IndIcon from '../components/IndIcon.jsx';
 import { INDUSTRIES } from '../data/industries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
+import IndustryCards from '../components/IndustryCards.jsx';
 const BIG = ['schools', 'healthcare'];
 const ORBS = [
   ['orb-school', '/industries/schools', 'School uniforms'],
@@ -102,32 +103,7 @@ export default function Home() {
         </div>
       </div>
 
-      <section className="wrap showcase" id="industries">
-  <h2>Fifteen industries, one supplier</h2>
-  <div className="show-grid"
-    onMouseMove={e => {
-      const c = e.target.closest ? e.target.closest('.show-card') : null;
-      e.currentTarget.querySelectorAll('.show-card').forEach(k => { if (k !== c) k.style.rotate = ''; });
-      if (!c) return;
-      const r = c.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
-      const deg = Math.min(1, Math.hypot(px, py) * 2) * 9;
-      c.style.rotate = `${-py} ${px} 0 ${deg}deg`;
-    }}
-    onMouseLeave={e => e.currentTarget.querySelectorAll('.show-card').forEach(k => { k.style.rotate = ''; })}>
-    {INDUSTRIES.map((i, n) => (
-      <div className="show-item" key={i.slug}>
-        <Link to={`/industries/${i.slug}`} className="show-card" style={{ animationDelay: `${(n % 5) * 0.6}s` }}>
-          {IMGS[n]
-            ? <img src={`/images/cards/${IMGS[n]}.webp`} alt={i.name} loading="lazy" />
-            : <span className="show-ph" aria-hidden="true" />}
-          <span className="show-cap"><strong>{i.name}</strong><small>{i.blurb}</small></span>
-        </Link>
-      </div>
-    ))}
-  </div>
-</section>
+      <IndustryCards />
 
 <section className="wrap about">
   <div className="about-text">
