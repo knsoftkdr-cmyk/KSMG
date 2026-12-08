@@ -1618,3 +1618,9 @@ html, body { max-width: 100%; overflow-x: clip; }
   .mega:has(> a[href="/products"]) .mega-panel{position:absolute !important;top:100% !important;left:0 !important;right:auto !important;margin-top:6px !important;width:min(760px,calc(100vw - 32px)) !important}
 }
 
+/* Products mega menu: on laptop screens stay inside the screen */
+@media(min-width:900px) and (max-width:1399px){
+  .mega:has(> a[href="/products"]){position:static}
+  .mega:has(> a[href="/products"]) .mega-panel{position:absolute !important;top:100% !important;left:auto !important;right:16px !important;margin-top:0 !important;width:min(760px,calc(100vw - 32px)) !important}
+  .mega:has(> a[href="/products"]) .mega-panel::before{top:-40px;height:40px}
+}
