@@ -300,6 +300,18 @@ function ChefCoatModel({ colour, pattern, parts = null }) {
   return <CoatWithParts url="/models/chefcoat/chefcoat2.glb" colour={colour} pattern={pattern} repeat={6} spec={chefSpec(p)} pocketColour={p.pocketColour} buttonColour={p.buttonColour} />;
 }
 
+function houseSpec(p) {
+  const pk = p.pocket || 'None';
+  return {
+    pockets: pk === 'None' ? [] : [[-0.2, 0.2], [0.2, 0.2]],
+    pw: 0.17, ph: 0.16, pSize: PSIZE[p.pocketSize] || 1, pShape: p.pocketShape || 'Square',
+    buttons: [], bR: 0.011, bShape: 'Round',
+  };
+}
+function HousekeepingModel({ colour, pattern, parts = null }) {
+  const p = parts || {};
+  return <CoatWithParts url="/models/housekeeping/housekeeping_new.glb" colour={colour} pattern="Plain" repeat={8} spec={houseSpec(p)} pocketColour={p.pocketColour} buttonColour="#ffffff" />;
+}
 function nurseSpec(p) {
   const pk = p.pocket || 'None';
   const bt = p.buttons || 'None';
@@ -1512,7 +1524,7 @@ function WrinkleAll() {
 }
 
 // Checks / Stripes on any garment (same world-space mapping as the school shirt).
-const PATTERN_GARMENTS = ['Blazer', 'Lab coat', 'Chef coat', 'Scrub top', 'Salon wear', 'Nurse dress', 'Apron', 'Skirt', 'Pinafore'];
+const PATTERN_GARMENTS = ['Blazer', 'Lab coat', 'Chef coat', 'Scrub top', 'Salon wear', 'Nurse dress', 'Housekeeping tunic', 'Apron', 'Skirt', 'Pinafore'];
 function PatternAll({ on, pattern, colour, patternSize = 'Medium', patternColour = '#ffffff' }) {
   const scene = useThree(s => s.scene);
   const n = useRef(0);
@@ -1849,7 +1861,9 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
                   ? <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={colour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
                   : garment === 'Lab coat'
                     ? <LabCoatModel colour={colour} pattern={pattern} parts={parts && parts.lab} />
-                    : garment === 'Nurse dress'
+                    : garment === 'Housekeeping tunic'
+                      ? <HousekeepingModel colour={colour} pattern={pattern} parts={parts && parts.house} />
+                      : garment === 'Nurse dress'
                       ? <NurseDressModel colour={colour} pattern={pattern} parts={parts && parts.nurse} />
                       : (garment === 'Scrub top' || garment === 'Salon wear')
                       ? <ScrubTopModel colour={colour} pattern={pattern} />
@@ -1935,6 +1949,7 @@ export function CarouselItem({ garment }) {
   if (garment === 'Blazer') return <BlazerSchoolModel colour={navy} height={1.9} y={0} wide={1} />;
   if (garment === 'Scrub top' || garment === 'Salon wear') return <ScrubTopModel colour="#2a8f8a" pattern="Plain" />;
   if (garment === 'Nurse dress') return <SimpleGlbModel url="/models/nurse/nurse_new.glb" colour="#ffffff" pattern="Plain" repeat={8} />;
+  if (garment === 'Housekeeping tunic') return <HousekeepingModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Lab coat') return <LabCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Chef coat') return <ChefCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Coverall') return <CoverallModel2 colour="#1f4e8c" />;
