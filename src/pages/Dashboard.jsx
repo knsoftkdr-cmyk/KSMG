@@ -41,13 +41,20 @@ const safe = v => {
   return '"' + s.replace(/"/g, '""') + '"';
 };
 
+const designField = (msg, label) => {
+  const m = String(msg || '').match(new RegExp('^' + label + ':\\s*(.*)$', 'im'));
+  return m ? m[1].trim() : '';
+};
+
 function downloadCsv(rows, prefix = 'quote-requests') {
   const head = ['RFQ', 'Status', 'Created', 'Name', 'Organisation', 'Industry', 'Email', 'Phone',
-    'Product', 'Quantity', 'Location', 'Needed by', 'Message'];
+    'Product', 'Quantity', 'Location', 'Needed by', 'Garment', 'Colour', 'Pattern', 'Fabric', 'Decoration', 'Sizes', 'Message'];
   const lines = [head.map(safe).join(',')];
   for (const e of rows) {
     lines.push([e.rfqId, e.status || 'New', new Date(e.createdAt).toISOString(), e.name, e.organisation,
-      e.industry, e.email, e.phone, e.productName, e.quantity, e.location, e.neededBy, e.message]
+      e.industry, e.email, e.phone, e.productName, e.quantity, e.location, e.neededBy,
+      designField(e.message, 'Garment'), designField(e.message, 'Colour'), designField(e.message, 'Pattern'),
+      designField(e.message, 'Fabric'), designField(e.message, 'Decoration'), designField(e.message, 'Sizes'), e.message]
       .map(safe).join(','));
   }
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
