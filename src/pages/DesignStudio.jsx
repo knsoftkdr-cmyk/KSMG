@@ -383,6 +383,42 @@ export default function DesignStudio() {
     setAiBusy(false);
   };
   const [aiSet, setAiSet] = useState([]);
+  const onPhoto = e => {
+    const input = e.target;
+    const f = input.files && input.files[0];
+    input.value = '';
+    if (!f) return;
+    if (!user) return setAiMsg('Please log in to use the AI assistant.');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return setAiMsg('Please choose a JPG, PNG or WEBP photo.');
+    if (f.size > 8 * 1024 * 1024) return setAiMsg('Photo is too big. Please use a photo under 8 MB.');
+    setAiBusy(true); setAiMsg(''); setAiSet([]);
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = async () => {
+      URL.revokeObjectURL(url);
+      try {
+        const k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const x = c.getContext('2d');
+        x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(im, 0, 0, c.width, c.height);
+        const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+        const { data, error } = await supabase.functions.invoke('design-image', { body: { image: b64, mime: 'image/jpeg' } });
+        if (error) {
+          let m = 'Could not read the photo. Please try again.';
+          try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch { /* ignore */ }
+          setAiMsg(m);
+        } else {
+          applyItem(data);
+          setAiMsg((data.summary || 'Design ready from your photo.') + ' You can edit everything below.' + (data.left >= 0 ? ` (${data.left} AI designs left today)` : ''));
+        }
+      } catch { setAiMsg('Could not reach the AI. Please try again.'); }
+      setAiBusy(false);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); setAiMsg('Could not read the photo.'); setAiBusy(false); };
+    im.src = url;
+  };
   const applyItem = data => {
     if (data.garment === 'Pair') {
       changeGarment('Pair');
@@ -925,6 +961,10 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 <textarea rows="2" maxLength={300} value={aiText} onChange={e => setAiText(e.target.value)} placeholder="e.g. navy football jersey with white side panels and red trim" />
                 <button type="button" className="btn gold" disabled={aiBusy} onClick={askAi}>{aiBusy ? 'Designing...' : 'Create design with AI'}</button>
                 <button type="button" className="btn ghost" disabled={aiBusy} onClick={askCollection}>{aiBusy ? 'Designing...' : 'Create a full collection'}</button>
+                <label className="btn ghost" style={{ cursor: aiBusy ? 'not-allowed' : 'pointer', textAlign: 'center' }}>
+                  {aiBusy ? 'Designing...' : 'Design from a photo'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={aiBusy} onChange={onPhoto} style={{ display: 'none' }} />
+                </label>
                 {aiSet.length > 0 && (
                   <div className="ds-swatches" style={{ flexWrap: 'wrap', gap: 8 }}>
                     {aiSet.map(it => (
