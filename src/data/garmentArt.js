@@ -14,6 +14,7 @@ export const BODY = {
   'Salon wear': 'M62 18 L84 10 L100 34 L116 10 L138 18 L170 42 L156 68 L144 58 L156 168 L44 168 L56 58 L44 68 L30 42 Z',
   Coverall: 'M62 14 L84 10 L100 24 L116 10 L138 14 L178 48 L162 78 L145 66 L146 112 L152 210 L108 210 L100 128 L92 210 L48 210 L54 112 L55 66 L38 78 L22 48 Z',
   'Hi-vis jacket': 'M56 18 L84 10 L100 24 L116 10 L144 18 L172 40 L186 150 L162 156 L148 80 L148 196 L52 196 L52 80 L38 156 L14 150 L28 40 Z',
+  'Nurse dress': 'M60 18 L84 10 L100 40 L116 10 L140 18 L172 40 L160 66 L146 58 L152 208 L48 208 L54 58 L40 66 L28 40 Z',
   Gown: 'M64 14 L84 10 L100 26 L116 10 L136 14 L176 50 L160 82 L146 70 L162 210 L38 210 L54 70 L40 82 L24 50 Z',
 };
 
@@ -114,6 +115,12 @@ const DETAIL = {
       + `<rect x="66" y="10" width="8" height="108" fill="#e9e9e9" opacity="0.92"/><rect x="126" y="10" width="8" height="108" fill="#e9e9e9" opacity="0.92"/>`
       + ln('M52 188 H148', o),
     outside: o => part('M84 9 L100 24 L88 34 L68 20 Z', o) + part('M116 9 L100 24 L112 34 L132 20 Z', o),
+  },
+  'Nurse dress': {
+    inside: o => ln('M100 40 V208', o) + buttons(106, [66, 92, 118, 144, 170, 196], o)
+      + patch('M114 68 H134 V86 H114 Z', o) + patch('M58 138 H86 V166 H58 Z', o) + patch('M114 138 H142 V166 H114 Z', o)
+      + ln('M49 200 H151', o) + cuffs('M30 44 L43 68', 'M170 44 L157 68', o),
+    outside: o => hole('M84 10 L100 40 L116 10 Z') + part('M84 10 L72 26 L82 34 L76 46 L100 70 L100 40 Z', o) + part('M116 10 L128 26 L118 34 L124 46 L100 70 L100 40 Z', o),
   },
   Gown: {
     inside: o => ln('M100 26 L116 98', o) + ln('M72 108 L62 210', o) + ln('M100 108 V210', o) + ln('M128 108 L138 210', o)

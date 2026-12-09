@@ -300,6 +300,21 @@ function ChefCoatModel({ colour, pattern, parts = null }) {
   return <CoatWithParts url="/models/chefcoat/chefcoat2.glb" colour={colour} pattern={pattern} repeat={6} spec={chefSpec(p)} pocketColour={p.pocketColour} buttonColour={p.buttonColour} />;
 }
 
+function nurseSpec(p) {
+  const pk = p.pocket || 'None';
+  const bt = p.buttons || 'None';
+  return {
+    pockets: pk === 'None' ? [] : pk === 'Three' ? [[0.17, 0.77, 0.85], [-0.14, 0.47], [0.145, 0.47]] : [[-0.2, 0.47], [0.205, 0.47]],
+    pw: 0.105, ph: 0.14, pSize: PSIZE[p.pocketSize] || 1, pShape: p.pocketShape || 'Square',
+    buttons: bt === 'None' ? [] : [0.79, 0.69, 0.59, 0.49, 0.39, 0.29].map(y => [0, y]),
+    bR: 0.011 * (BSIZE[p.buttonSize] || 1), bShape: p.buttonShape || 'Round',
+  };
+}
+function NurseDressModel({ colour, pattern, parts = null }) {
+  const p = parts || {};
+  return <CoatWithParts url="/models/nurse/nurse_new.glb" colour={colour} pattern="Plain" repeat={8} spec={nurseSpec(p)} pocketColour={p.pocketColour} buttonColour={p.buttonColour} />;
+}
+
 function LabCoatModelOld({ colour, pattern }) {
   const { scene } = useGLTF('/models/labcoat/labcoat2.glb');
   const { model, k, c } = useMemo(() => {
@@ -1443,7 +1458,7 @@ function BlazerSet({ blazerColour, shirtColour, shirtPattern, pantColour = '#5a5
   return (
     <>
       <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtWide={0.60} pantY={-0.48}/>
-      <BlazerSchoolModel colour={blazerColour} height={fit.height} y={fit.y} wide={fit.wide} />
+      <group userData={{ patTarget: true }}><BlazerSchoolModel colour={blazerColour} height={fit.height} y={fit.y} wide={fit.wide} /></group>
     </>
   );
 }
@@ -1496,6 +1511,64 @@ function WrinkleAll() {
   return null;
 }
 
+// Checks / Stripes on any garment (same world-space mapping as the school shirt).
+const PATTERN_GARMENTS = ['Blazer', 'Lab coat', 'Chef coat', 'Scrub top', 'Salon wear', 'Nurse dress', 'Apron', 'Skirt', 'Pinafore'];
+function PatternAll({ on, pattern, colour, patternSize = 'Medium', patternColour = '#ffffff' }) {
+  const scene = useThree(s => s.scene);
+  const n = useRef(0);
+  const cache = useRef({ key: '', tex: null });
+  useFrame(() => {
+    n.current++;
+    if (n.current % 8) return;
+    const wants = !!on && (pattern === 'Checks' || pattern === 'Stripes');
+    const key = [pattern, colour, patternColour].join('|');
+    if (wants && cache.current.key !== key) {
+      if (cache.current.tex) cache.current.tex.dispose();
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const x = cv.getContext('2d');
+      x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = patternColour;
+      x.globalAlpha = 0.85;
+      for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
+      if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      cache.current = { key, tex: t };
+    }
+    const tex = wants ? cache.current.tex : null;
+    const tri = 3.6 * (patternSize === 'Small' ? 1.6 : patternSize === 'Large' ? 0.6 : 1);
+    const sig = key + '|' + tri;
+    scene.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || !m || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || o.userData.part) return;
+      let p = o, ok = false;
+      while (p) { if (p.userData && p.userData.patTarget) { ok = true; break; } p = p.parent; }
+      if (!ok) return;
+      if (wants) {
+        if (m.userData.patSig !== sig || m.map !== tex) {
+          if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+          m.map = tex;
+          m.color.set('#ffffff');
+          installShader(m, { tri: true, panel: false, triScale: tri });
+          m.userData.patOn = true;
+          m.userData.patSig = sig;
+          m.needsUpdate = true;
+        }
+      } else if (m.userData.patOn) {
+        m.map = null;
+        m.color.set(colour);
+        installShader(m, { tri: false, panel: false });
+        m.userData.patOn = false;
+        m.userData.patSig = '';
+        m.needsUpdate = true;
+      }
+    });
+  });
+  return null;
+}
 function CameraRig({ view, controls, dist = 6 }) {
   const { camera } = useThree();
   useEffect(() => {
@@ -1739,11 +1812,11 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
               </>
             ) : (
               <>
-                <MiniCanvas view={view} fabric={fabric} label="Blazer only">
-                  <BlazerSchoolModel colour={colour} height={1.9} y={0} wide={1} />
+                <MiniCanvas view={view} fabric={fabric} label="Blazer only" pat={{ on: true, pattern, colour, patternSize, patternColour }}>
+                  <group userData={{ patTarget: true }}><BlazerSchoolModel colour={colour} height={1.9} y={0} wide={1} /></group>
                   {logo()}
                 </MiniCanvas>
-                <MiniCanvas view={view} fabric={fabric} label="With shirt and trousers">
+                <MiniCanvas view={view} fabric={fabric} label="With shirt and trousers" pat={{ on: true, pattern, colour, patternSize, patternColour }}>
                   <BlazerSet blazerColour={colour} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} />
                   {logo(small)}
                 </MiniCanvas>
@@ -1769,14 +1842,16 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
           <Canvas shadows gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ position: [0, 0.3, 5.4], fov: 40 }} dpr={[1, 2]}>
             <StudioLights />
             
-            <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8}>
+            <Suspense fallback={null}><Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.5} floatingRange={[0, 0.12]}><group position={[0, 0.3, 0]} scale={0.8} userData={{ patTarget: true }}>
               {garment === 'Shirt'
                 ? <SchoolShirtModel colour={colour} pattern={pattern} patternSize={patternSize} patternColour={patternColour} texUrl={shirtTex} panels={shirtPanels} sleeve={sleeve} />
                 : /trouser|pant/i.test(garment)
                   ? <SchoolSet shirtColour={shirtColour} shirtPattern={shirtPattern} patternSize={patternSize} patternColour={patternColour} shirtTex={shirtTex} pantColour={colour} pantTex={pantTex} panels={shirtPanels || {}} sleeve={sleeve} />
                   : garment === 'Lab coat'
                     ? <LabCoatModel colour={colour} pattern={pattern} parts={parts && parts.lab} />
-                    : (garment === 'Scrub top' || garment === 'Salon wear')
+                    : garment === 'Nurse dress'
+                      ? <NurseDressModel colour={colour} pattern={pattern} parts={parts && parts.nurse} />
+                      : (garment === 'Scrub top' || garment === 'Salon wear')
                       ? <ScrubTopModel colour={colour} pattern={pattern} />
                       : garment === 'Apron'
                         ? <ApronModel2 colour={colour} pattern={pattern} pocket={apronPocket} pocketShape={apronPocketShape} pocketColour={apronPocketColour} />
@@ -1805,7 +1880,7 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
             <OrbitControls ref={controls} enablePan screenSpacePanning minPolarAngle={1.38} maxPolarAngle={1.72} zoomToCursor enableDamping dampingFactor={0.12} minDistance={1.5} maxDistance={10}
               mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
               touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }} />
-            <CameraRig view={view} controls={controls} dist={5.4} />
+            <PatternAll on={PATTERN_GARMENTS.includes(garment)} pattern={pattern} colour={colour} patternSize={patternSize} patternColour={patternColour} /><CameraRig view={view} controls={controls} dist={5.4} />
             <KeepInRoom controls={controls} />
           </Canvas>
         </div>
@@ -1816,7 +1891,7 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
   );
 }
 
-function MiniCanvas({ view, fabric, label, hide = false, children }) {
+function MiniCanvas({ view, fabric, label, hide = false, pat = null, children }) {
   const controls = useRef();
   const [move, setMove] = useState(false);
   if (hide) return null;
@@ -1842,7 +1917,7 @@ function MiniCanvas({ view, fabric, label, hide = false, children }) {
           minPolarAngle={1.38} maxPolarAngle={1.72} mouseButtons={{ LEFT: move ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
           touches={{ ONE: move ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         />
-        <CameraRig view={view} controls={controls} />
+        {pat && <PatternAll {...pat} />}<CameraRig view={view} controls={controls} />
         <KeepInRoom controls={controls} />
       </Canvas>
     </div>
@@ -1859,6 +1934,7 @@ export function CarouselItem({ garment }) {
   if (garment === 'Pinafore') return <PinaforeModel colour="#5a5f6b" pattern="Plain" />;
   if (garment === 'Blazer') return <BlazerSchoolModel colour={navy} height={1.9} y={0} wide={1} />;
   if (garment === 'Scrub top' || garment === 'Salon wear') return <ScrubTopModel colour="#2a8f8a" pattern="Plain" />;
+  if (garment === 'Nurse dress') return <SimpleGlbModel url="/models/nurse/nurse_new.glb" colour="#ffffff" pattern="Plain" repeat={8} />;
   if (garment === 'Lab coat') return <LabCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Chef coat') return <ChefCoatModel colour="#ffffff" pattern="Plain" />;
   if (garment === 'Coverall') return <CoverallModel2 colour="#1f4e8c" />;

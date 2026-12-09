@@ -1,4 +1,4 @@
-export const GARMENTS = ['Pair', 'Apron', 'Skirt', 'Pinafore', 'Blazer', 'Scrub top', 'Lab coat', 'Chef coat', 'Salon wear', 'Coverall', 'Hi-vis jacket', 'Gown', 'Tie', 'Jersey', 'Polo shirt', 'Tracksuit', 'Sports shorts'];
+export const GARMENTS = ['Pair', 'Apron', 'Skirt', 'Pinafore', 'Blazer', 'Scrub top', 'Lab coat', 'Chef coat', 'Salon wear', 'Nurse dress', 'Coverall', 'Hi-vis jacket', 'Gown', 'Tie', 'Jersey', 'Polo shirt', 'Tracksuit', 'Sports shorts'];
 export const FABRICS = ['Cotton', 'Poly-cotton blend', 'Polyester', 'To be advised by sales team'];
 export const DECORATIONS = ['None', 'Embroidery', 'Screen print', 'Heat transfer'];
 export const PATTERNS = ['Plain', 'Checks', 'Stripes'];

@@ -10,6 +10,7 @@ export const MATERIALS = {
   'Lab coat':      { metres: 2.2, buttons: 6, zips: 0 },
   'Chef coat':     { metres: 2.1, buttons: 10, zips: 0 },
   'Salon wear':    { metres: 1.8, buttons: 6, zips: 0 },
+  'Nurse dress':   { metres: 2.0, buttons: 6, zips: 0 },
   Coverall:        { metres: 3.0, buttons: 0, zips: 1 },
   'Hi-vis jacket': { metres: 2.2, buttons: 0, zips: 1 },
   Gown:            { metres: 2.5, buttons: 0, zips: 1 },

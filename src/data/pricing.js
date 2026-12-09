@@ -2,7 +2,7 @@
 export const DEFAULT_RATES = {
   base: {
     Shirt: 450, Trousers: 550, Apron: 300, Skirt: 400, Pinafore: 450, Blazer: 1500,
-    'Scrub top': 400, 'Lab coat': 650, 'Chef coat': 700, 'Salon wear': 500,
+    'Scrub top': 400, 'Lab coat': 650, 'Chef coat': 700, 'Salon wear': 500, 'Nurse dress': 600,
         Coverall: 900, 'Hi-vis jacket': 800, Gown: 600, Tie: 250, Jersey: 350, 'Polo shirt': 500,
   },
   fabric: { Cotton: 1.1, 'Poly-cotton blend': 1, Polyester: 0.95, 'To be advised by sales team': 1 },
