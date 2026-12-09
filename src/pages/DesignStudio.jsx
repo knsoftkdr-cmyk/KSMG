@@ -339,6 +339,10 @@ export default function DesignStudio() {
     if (g === 'Pair') setMode('3d');
     setGarment(g);
   };
+  const contrastCol = (hex, alt) => {
+    const lum = h => { const n = parseInt(String(h || '#ffffff').slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+    return lum(hex) > 0.6 ? (/^#[0-9a-f]{6}$/i.test(alt || '') && lum(alt) < 0.4 ? alt : '#0a1330') : '#ffffff';
+  };
   const [aiText, setAiText] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMsg, setAiMsg] = useState('');
@@ -357,7 +361,7 @@ export default function DesignStudio() {
         setFabric(data.fabric);
         if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
         setColour(data.colour);
-        setPattern(data.pattern);
+        setPattern(data.pattern); setPatternColour(contrastCol(data.colour, data.colour2));
         if (data.garment === 'Jersey') { setJerseyDesign(data.design); setJerseyColour2(data.colour2); setJerseyColour3(data.colour3); }
         if (data.garment === 'Tracksuit') { setTsDesign(data.design); setTsColour2(data.colour2); setTsColour3(data.colour3); }
         if (data.garment === 'Sports shorts') { setShDesign(data.design); setShColour2(data.colour2); setShColour3(data.colour3); }
@@ -372,7 +376,7 @@ export default function DesignStudio() {
       changeGarment('Pair');
       setFabric(data.fabric);
       if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
-      setShirtColour(data.colour); setShirtTex('');
+      setShirtColour(data.colour); setShirtTex(''); setShirtPattern(['Plain', 'Checks', 'Stripes'].includes(data.pattern) ? data.pattern : 'Plain'); setPatternColour(contrastCol(data.colour, data.colour2));
       setPantColour(data.colour2); setPantTex('');
       setPicked(true);
       return;
@@ -381,7 +385,7 @@ export default function DesignStudio() {
     setFabric(data.fabric);
     if (data.industry && INDUSTRIES.some(i => i.slug === data.industry)) setIndustry(data.industry);
     setColour(data.colour);
-    setPattern(data.pattern);
+    setPattern(data.pattern); setPatternColour(contrastCol(data.colour, data.colour2));
     if (data.garment === 'Jersey') { setJerseyDesign(data.design); setJerseyColour2(data.colour2); setJerseyColour3(data.colour3); }
     if (data.garment === 'Tracksuit') { setTsDesign(data.design); setTsColour2(data.colour2); setTsColour3(data.colour3); }
     if (data.garment === 'Sports shorts') { setShDesign(data.design); setShColour2(data.colour2); setShColour3(data.colour3); }

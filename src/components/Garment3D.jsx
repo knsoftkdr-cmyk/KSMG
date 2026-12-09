@@ -1064,11 +1064,11 @@ function panelUniforms(mat) {
 
 // tri: map the fabric swatch in world space (no stretching on any model).
 // panel: recolour collar / sleeves / cuffs of the school shirt.
-function installShader(mat, { tri, panel, cut = null }) {
+function installShader(mat, { tri, panel, cut = null, triScale = 1 / TRI_TILE }) {
   const ks = panel ? panelUniforms(mat) : null;
   mat.onBeforeCompile = shader => {
     if (tri) {
-      shader.uniforms.uTriScale = { value: 1 / TRI_TILE };
+      shader.uniforms.uTriScale = { value: triScale };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNrm;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTriNrm = normalize(mat3(modelMatrix) * normal);');
@@ -1101,7 +1101,7 @@ function installShader(mat, { tri, panel, cut = null }) {
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + SHIRT_PANEL_GLSL);
     }
   };
-  mat.customProgramCacheKey = () => `ks-${tri ? 1 : 0}-${panel ? 1 : 0}-${cut === null ? 'x' : cut.toFixed(3)}`;
+  mat.customProgramCacheKey = () => `ks-${tri ? triScale.toFixed(2) : 0}-${panel ? 1 : 0}-${cut === null ? 'x' : cut.toFixed(3)}`;
 }
 
 // Long sleeves for the half-sleeve school shirt: a tapered sleeve from the
@@ -1269,7 +1269,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
           mat.color.set(t ? '#ffffff' : colour);
           const isBody = !part && hasPanels;
           if (cutY !== null) mat.side = THREE.DoubleSide;
-          installShader(mat, { tri: !!(t && texUrl), panel: isBody, cut: cutY });
+          installShader(mat, { tri: !!t, panel: isBody, cut: cutY, triScale: texUrl ? 1 / TRI_TILE : 3.6 * (patternSize === 'Small' ? 1.6 : patternSize === 'Large' ? 0.6 : 1) });
           if (isBody) {
             const ks = panelUniforms(mat);
             ks.uPanelOn.value.set(pc.collar ? 1 : 0, pc.sleeves ? 1 : 0, pc.cuffs ? 1 : 0);
@@ -1304,7 +1304,7 @@ function SetPart({ url, colour, pattern = 'Plain', patternSize = 'Medium', patte
         x.fillStyle = colour; x.fillRect(0, 0, 256, 256);
         const sk = patternSize === 'Small' ? 1.6 : patternSize === 'Large' ? 0.6 : 1;
         x.fillStyle = patternColour;
-        x.globalAlpha = 0.35;
+        x.globalAlpha = 0.85;
         for (let i = 0; i < 256; i += 32) x.fillRect(i, 0, 12, 256);
         if (pattern === 'Checks') for (let j = 0; j < 256; j += 32) x.fillRect(0, j, 256, 12);
         tex = new THREE.CanvasTexture(cv);

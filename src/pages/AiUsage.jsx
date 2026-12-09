@@ -3,6 +3,7 @@ import usePageMeta from '../hooks/usePageMeta.js';
 import { supabase } from '../services/supabase.js';
 
 const LIMIT = 10;
+const TOTAL_CAP = 300;
 const ymd = d => d.toISOString().slice(0, 10);
 
 // AI usage (Task 71): designs used per user per day, last 7 days. Days are UTC, same as the AI functions.
@@ -39,6 +40,8 @@ export default function AiUsage() {
       {msg && <p role="alert">{msg}</p>}
 
       <div className="card">
+        <p><strong>All users today:</strong> {sum(todayRows)} of {TOTAL_CAP} AI uses ({Math.round((sum(todayRows) / TOTAL_CAP) * 100)}%).</p>
+        {sum(todayRows) >= TOTAL_CAP * 0.8 && <p role="alert" style={{ color: '#b00020', fontWeight: 700 }}>{sum(todayRows) >= TOTAL_CAP ? 'Overall daily AI limit reached. New AI requests are blocked until tomorrow (UTC).' : 'Warning: over 80% of the overall daily AI limit is used.'}</p>}
         <p><strong>Today:</strong> {sum(todayRows)} uses by {todayRows.length} users, {todayRows.filter(r => r.count >= LIMIT).length} at the daily limit.</p>
       </div>
 
