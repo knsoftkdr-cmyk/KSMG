@@ -41,7 +41,7 @@ const safe = v => {
   return '"' + s.replace(/"/g, '""') + '"';
 };
 
-function downloadCsv(rows) {
+function downloadCsv(rows, prefix = 'quote-requests') {
   const head = ['RFQ', 'Status', 'Created', 'Name', 'Organisation', 'Industry', 'Email', 'Phone',
     'Product', 'Quantity', 'Location', 'Needed by', 'Message'];
   const lines = [head.map(safe).join(',')];
@@ -54,7 +54,7 @@ function downloadCsv(rows) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `quote-requests-${dayKey(Date.now())}.csv`;
+  a.download = `${prefix}-${dayKey(Date.now())}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -83,6 +83,7 @@ export default function Dashboard() {
 
   if (!list) return <section className="wrap">Loading...</section>;
 
+  const factoryRows = shown.filter(e => ['PO received', 'In production', 'Quality check'].includes(e.status));
   const byStatus = STATUSES.map(s => [s, shown.filter(e => (e.status || 'New') === s).length]);
   const byIndustry = countBy(shown, e => e.industry);
   const byLocation = countBy(shown, e => (e.location || '').trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
@@ -101,6 +102,9 @@ export default function Dashboard() {
         <label>From<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
         <label>To<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
         <button type="button" className="btn ghost" onClick={() => { setFrom(''); setTo(''); }}>Clear dates</button>
+        <button type="button" className="btn ghost" disabled={factoryRows.length === 0 || badRange} onClick={() => downloadCsv(factoryRows, 'factory-orders')}>
+          Download factory orders ({factoryRows.length})
+        </button>
         <button type="button" className="btn gold" disabled={shown.length === 0 || badRange} onClick={() => downloadCsv(shown)}>
           Download CSV ({shown.length})
         </button>
