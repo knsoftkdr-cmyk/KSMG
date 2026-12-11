@@ -19,8 +19,8 @@ describe('buildEmail', () => {
     const m = buildEmail(event, ctx);
     expect(m.subject).toContain('RFQ-2026-0015');
     expect(m.html).toContain('Dear Avula Aswini,');
-    expect(m.html).toContain('href="https://ksmg.example/my-requests"');
-    expect(m.text).toContain('https://ksmg.example/my-requests');
+    expect(m.html).toContain('href="https://ksmg.example/my-requests?ref=RFQ-2026-0015"');
+    expect(m.text).toContain('https://ksmg.example/my-requests?ref=RFQ-2026-0015');
     expect(m.text).toContain('Warm regards,');
   });
 

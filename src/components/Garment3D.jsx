@@ -907,7 +907,7 @@ function GownModel({ colour }) {
 function CameraRig({ view, controls, dist = 6 }) {
   const { camera } = useThree();
   useEffect(() => {
-    const pos = view === 'back' ? [0, 0.3, -dist] : view === 'side' ? [dist, 0.3, 0] : [0, 0.3, dist];
+    const pos = view === 'back' ? [0, 0.3, -dist] : view === 'side' ? [dist, 0.3, 0] : view === 'close' ? [0, 0.45, dist * 0.45] : [0, 0.3, dist];
     camera.position.set(...pos);
     camera.lookAt(0, 0, 0);
     if (controls.current) controls.current.update();
@@ -915,7 +915,7 @@ function CameraRig({ view, controls, dist = 6 }) {
   return null;
 }
 
-const VIEWS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side']];
+const VIEWS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side'], ['close', 'Close-up']];
 
 // Front / Back / Side switch that sits on top of the 3D preview.
 function ViewSwitch({ view, setView }) {
@@ -939,7 +939,7 @@ function StageExtras({ fabric, shadows }) {
   );
 }
 
-export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '' }) {
+export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', skirtColour = '', skirtTex = null }) {
   const [view, setView] = useState('front');
   const controls = useRef();
   const logo = (extra = {}) => logoUrl
@@ -964,7 +964,7 @@ export default function Garment3D({ garment = 'Shirt', colour, pattern = 'Plain'
                 <MiniCanvas view={view} fabric={fabric} label="Girls: shirt and skirt">
                   <group scale={1.75} position={[0, 0.306, 0]}>
                     <SetPart url="/models/school-shirt/shirt-tucked.glb" colour={shirtColour} repeat={4} height={0.65} y={0.225} wide={1} texUrl={shirtTex} panels={shirtPanels || {}} sleeve={sleeve} />
-                    <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={pantTex} /></group>
+                    <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={skirtColour || pantColour} repeat={3} height={0.72} y={-0.23} wide={1.20} texUrl={skirtTex === null ? pantTex : skirtTex} /></group>
                   </group>
                   {logo(girl)}
                 </MiniCanvas>

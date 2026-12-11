@@ -13,6 +13,8 @@ export default function PoUpload({ enquiryId, enquiry, quote }) {
   const [busy, setBusy] = useState(false);
 
   const load = () => listPosFor(enquiryId).then(setPos).catch(() => setPos([]));
+  const needsFix = pos && pos.length && pos[0].reviewStatus === 'correction_needed' ? pos[0] : null;
+  const REVIEW = { received: 'Received, under review', accepted: 'Accepted', correction_needed: 'Correction needed' };
   useEffect(() => { load(); }, [enquiryId]);
 
   const submit = async () => {
@@ -34,9 +36,11 @@ export default function PoUpload({ enquiryId, enquiry, quote }) {
   };
 
   return (
-    <div className="po-box">
-      <h3>Purchase order</h3>
-      <p>You accepted a quote. Please upload your purchase order (PDF, JPG or PNG, up to 5 MB).</p>
+    <div className="po-box" id="po">
+      <h3>{needsFix ? 'Replace your purchase order' : 'Purchase order'}</h3>
+      {needsFix
+        ? <p className="inv-hold" role="status"><strong>Our team asked for a correction:</strong> {needsFix.reviewNote || 'Please check your purchase order.'} Please upload a corrected file below.</p>
+        : <p>You accepted a quote. Please upload your purchase order (PDF, JPG or PNG, up to 5 MB).</p>}
       {enquiry && quote && (
         <p className="note">
           No purchase order format? Download our template. It already has the items, quantity and price from
@@ -52,7 +56,9 @@ export default function PoUpload({ enquiryId, enquiry, quote }) {
           {pos.map(p => (
             <li key={p.id}>
               {p.fileName}{p.poNumber && ` (PO ${p.poNumber})`}<br />
-              <small>Uploaded {new Date(p.createdAt).toLocaleString()}</small>
+              <small>Uploaded {new Date(p.createdAt).toLocaleString()}</small><br />
+              <span className={`status status-po-${p.reviewStatus}`}>{REVIEW[p.reviewStatus] || p.reviewStatus}</span>
+              {p.reviewedAt && <small> reviewed {new Date(p.reviewedAt).toLocaleString()}</small>}
             </li>
           ))}
         </ul>
@@ -68,7 +74,7 @@ export default function PoUpload({ enquiryId, enquiry, quote }) {
           </label>
           {err && <p className="err" role="alert">{err}</p>}
           <button type="button" className="btn gold" disabled={busy} onClick={submit}>
-            {busy ? 'Uploading...' : 'Upload purchase order'}
+            {busy ? 'Uploading...' : needsFix ? 'Upload corrected PO' : 'Upload purchase order'}
           </button>
         </>
       )}

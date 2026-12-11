@@ -31,7 +31,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const STAFF_ROLES = ['sales', 'super_admin'];
-const STAFF_EVENTS = ['quote_sent', 'sample_sent', 'invoice_uploaded', 'dispatched', 'status_changed'];
+const STAFF_EVENTS = ['quote_sent', 'sample_sent', 'invoice_uploaded', 'dispatched', 'status_changed', 'details_needed', 'po_correction'];
 
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -129,6 +129,19 @@ Deno.serve(async req => {
       .order('created_at', { ascending: false }).limit(1);
     if (!data?.length) return reply(404, { error: 'No invoice found.' });
     ctx.invoice = data[0];
+  }
+
+  if (event === 'po_correction') {
+    const { data } = await db.from('purchase_orders').select('*').eq('enquiry_id', enquiry.id).order('created_at', { ascending: false }).limit(1);
+    if (!data?.length || data[0].review_status !== 'correction_needed') return reply(409, { error: 'No purchase order is waiting for a correction.' });
+    ctx.po = data[0];
+  }
+
+  if (event === 'details_needed') {
+    const { data } = await db.from('enquiry_messages').select('body').eq('enquiry_id', enquiry.id).eq('sender', 'sales')
+      .order('created_at', { ascending: false }).limit(1);
+    if (!data?.length) return reply(404, { error: 'No question found.' });
+    ctx.question = data[0].body;
   }
 
   if (event === 'status_changed' && !STATUS_MESSAGES[enquiry.status]) {

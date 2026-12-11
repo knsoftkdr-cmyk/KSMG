@@ -3,6 +3,10 @@ import usePageMeta from '../hooks/usePageMeta.js';
 import { makeQuotePdf } from '../services/quotePdf.js';
 import { listEnquiries, setEnquiryStatus, listEvents, addNote, listQuotes, addQuote, sendQuote, listSamples, sendSample, listDispatches, addDispatch } from '../services/enquiries.js';
 import PoDownloads from '../components/PoDownloads.jsx';
+import QuoteFiles from '../components/QuoteFiles.jsx';
+import DetailsAsk from '../components/DetailsAsk.jsx';
+import DeliveryDates from '../components/DeliveryDates.jsx';
+import { listQuoteTerms, setQuoteTerms } from '../services/enquiries.js';
 import { listFeedback, listEmailLog } from '../services/enquiries.js';
 import { notifyCustomer } from '../services/notify.js';
 import InvoiceUpload from '../components/InvoiceUpload.jsx';
@@ -71,7 +75,9 @@ function Notes({ enquiryId, events, onAdded, onError }) {
 }
 
 function Quotes({ enquiry, quotes, onAdded, onError, onMail }) {
-  const [f, setF] = useState({ price: '', qty: enquiry.quantity ? String(enquiry.quantity) : '', gst: '5', valid: '', note: '' });
+  const [f, setF] = useState({ price: '', qty: enquiry.quantity ? String(enquiry.quantity) : '', gst: '5', valid: '', note: '', terms: '' });
+  const [terms, setTerms] = useState({});
+  useEffect(() => { listQuoteTerms().then(setTerms).catch(() => setTerms({})); }, [quotes.length]);
   const [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const accepted = quotes.some(q => q.response === 'accepted');
@@ -84,10 +90,15 @@ function Quotes({ enquiry, quotes, onAdded, onError, onMail }) {
     if (f.gst === '' || !(gst >= 0 && gst <= 100)) return onError('GST must be between 0 and 100.');
     if (f.valid && f.valid < today) return onError('Valid until cannot be in the past.');
     if (f.note.length > 2000) return onError('Notes can have at most 2000 characters.');
+    if (f.terms.length > 1000) return onError('Confirmed terms can have at most 1000 characters.');
     setBusy(true);
     try {
       await addQuote(enquiry.id, { price, qty, gst, valid: f.valid, note: f.note.trim() });
-      setF({ ...f, price: '', valid: '', note: '' });
+      if (f.terms.trim()) {
+        const fresh = (await listQuotes()).filter(x => x.enquiryId === enquiry.id).sort((a, b) => b.version - a.version)[0];
+        if (fresh) await setQuoteTerms(fresh.id, enquiry.id, f.terms.trim());
+      }
+      setF({ ...f, price: '', valid: '', note: '', terms: '' });
       onError('');
       await onAdded();
     } catch { onError('Could not save the quote version.'); }
@@ -123,7 +134,9 @@ function Quotes({ enquiry, quotes, onAdded, onError, onMail }) {
               {' '}+ GST {q.gst}% ({money(tax)}) = <strong>{money(sub + tax)}</strong>
               {q.validUntil && <> | Valid until {q.validUntil}</>}
               {q.notes && <><br />{q.notes}</>}
-              <br /><button type="button" className="btn ghost" onClick={() => makeQuotePdf(enquiry, q)}>Download PDF</button>
+              {terms[q.id] && <><br /><strong>Confirmed terms:</strong> {terms[q.id]}</>}
+              {!q.response && q.version < Math.max(...quotes.map(x => x.version)) && <><br /><span className="status status-superseded">Superseded</span></>}
+              <br /><button type="button" className="btn ghost" onClick={() => makeQuotePdf(enquiry, { ...q, terms: terms[q.id] || '' }, !q.response && q.version < Math.max(...quotes.map(x => x.version)) ? { supersededBy: Math.max(...quotes.map(x => x.version)) } : {})}>Download PDF</button>
               <br /><small>{q.by || 'Unknown'} | {new Date(q.createdAt).toLocaleString()}</small>
               {q.sentAt
                 ? <><br /><small><strong>Sent to customer</strong> | {new Date(q.sentAt).toLocaleString()}</small></>
@@ -153,6 +166,7 @@ function Quotes({ enquiry, quotes, onAdded, onError, onMail }) {
       <label>GST %<input type="number" min="0" max="100" step="0.01" value={f.gst} onChange={set('gst')} /></label>
       <label>Valid until<input type="date" value={f.valid} min={today} onChange={set('valid')} /></label>
       <label>Notes (the customer sees these after you send)<textarea rows="2" value={f.note} onChange={set('note')} maxLength={2000} /></label>
+      <label>Confirmed terms (optional: payment terms, lead time. Printed on the quotation PDF)<textarea rows="2" value={f.terms} onChange={set('terms')} maxLength={1000} placeholder="e.g. 50% advance, balance before dispatch. Delivery 21 days from approved sample." /></label>
       <button type="button" className="btn gold" disabled={busy} onClick={add}>{busy ? 'Saving...' : 'Save quote version'}</button>
             </>
       )}
@@ -354,6 +368,9 @@ export default function Enquiries() {
               <summary>Manage request</summary>
             <Quotes enquiry={e} quotes={mine} onAdded={load} onError={setErr} onMail={report(e)} />
             <Samples enquiry={e} quotes={mine} samples={samples.filter(x => x.enquiryId === e.id)} onAdded={load} onError={setErr} onMail={report(e)} />
+            <DeliveryDates enquiry={e} />
+            <DetailsAsk enquiryId={e.id} />
+            <QuoteFiles rfqId={e.rfqId} />
             <PoDownloads enquiryId={e.id} />
             {e.userId && ['PO received', 'In production', 'Quality check', 'Dispatched', 'Delivered', 'Closed'].includes(status) && (
               <InvoiceUpload

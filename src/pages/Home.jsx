@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getAll } from '../services/db.js';
 import Photo from '../components/Photo.jsx';
 import CompanyVideo from '../components/CompanyVideo.jsx';
+import Certificates from '../components/Certificates.jsx';
 import IndIcon from '../components/IndIcon.jsx';
 import { INDUSTRIES } from '../data/industries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
@@ -15,6 +16,11 @@ const ORBS = [
   ['orb-air', '/industries/hospitality', 'Hospitality'],
   ['orb-work', '/industries/industrial', 'Workwear'],
   ['orb-kids', '/industries/schools', 'School teams'],
+];
+const KEY_SECTORS = [
+  ['/industries/schools', 'Schools'],
+  ['/industries/healthcare', 'Hospitals'],
+  ['/industries/corporate', 'Businesses'],
 ];
 const IMGS = ['schools', 'healthcare', 'corporate', 'hospitality', 'industrial', 'government', 'transport', 'retail', 'sports', 'food', 'beauty', 'ceremonial', 'events', 'facilities', 'specialised'];
 const STEPS = [
@@ -48,7 +54,7 @@ function CountUp({ to }) {
 }
 
 export default function Home() {
-  usePageMeta('Uniforms for every industry', 'School, hospital, corporate, hospitality and industrial uniforms. Browse the catalogue and request a bulk quotation from KSMG Global.');
+  usePageMeta('Custom Uniforms for Schools, Hospitals and Businesses', 'Custom uniforms for schools, hospitals and businesses. Request samples and a quote from KSMG Global, or explore our uniform range.');
   const [feat, setFeat] = useState([]);
   useEffect(() => { getAll('products').then(r => setFeat(r.sort((a, b) => b.createdAt - a.createdAt).slice(0, 4))); }, []);
   return (
@@ -71,12 +77,15 @@ export default function Home() {
         </div>
 
         <div className="hero-in">
-          <h1>Every profession. Every institution.</h1>
-          <p>One supplier for school, hospital, office, hotel and factory uniforms. Browse the catalogue, then send your quantities for a quotation.</p>
+          <h1>Custom Uniforms for Schools, Hospitals and Businesses</h1>
+          <p>One supplier for school, hospital, office, hotel and factory uniforms. Request samples and a quotation, or explore the range.</p>
           <div className="row">
-            <Link className="btn gold" to="/quote">Request a quote</Link>
-            <Link className="btn ghost" to="/products">Browse products</Link>
+            <Link className="btn gold" to="/quote">Request Samples &amp; a Quote</Link>
+            <Link className="btn ghost" to="/products">Explore Uniforms</Link>
           </div>
+          <ul className="hero-sectors" aria-label="Key sectors">
+            {KEY_SECTORS.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
+          </ul>
         </div>
       </section>
 
@@ -114,6 +123,7 @@ export default function Home() {
   </div>
 </section>
 
+<Certificates />
 
 <CompanyVideo />
 

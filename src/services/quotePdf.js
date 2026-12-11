@@ -3,7 +3,26 @@ import { jsPDF } from 'jspdf';
 const money = n => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = t => new Date(t).toLocaleDateString('en-GB');
 
-export function makeQuotePdf(enquiry, q) {
+// Lines of the request that describe the garments or design (product code, design reference, fabric, branding, items).
+export function specLines(message = '') {
+  const keep = /^(Product code|Based on|Garment|Fabric|Pattern|Revision|Colour|Branding|Decoration|Collar|Sleeve|Requirement|Artwork proof):/i;
+  const out = []; let inItems = false;
+  for (const raw of String(message).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^Items requested:/i.test(line)) { inItems = true; out.push('Items requested:'); continue; }
+    if (inItems && line.startsWith('- ')) { out.push(line); continue; }
+    inItems = false;
+    if (keep.test(line)) out.push(line);
+  }
+  return out.slice(0, 14).map(l => (l.length > 110 ? `${l.slice(0, 107)}...` : l));
+}
+
+// opts: { supersededBy: number (a newer version exists), siteUrl: string }
+export function makeQuotePdf(enquiry, q, opts = {}) {
+  buildQuotePdf(enquiry, q, opts).save(`Quotation-${enquiry.rfqId}-v${q.version}.pdf`);
+}
+
+export function buildQuotePdf(enquiry, q, opts = {}) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const L = 15, R = 195;
   let y = 20;
@@ -11,7 +30,7 @@ export function makeQuotePdf(enquiry, q) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
   doc.text('KSMG Global Private Limited', L, y);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  y += 6; doc.text('Uniforms and workwear | Uppal and Kondapur, Hyderabad', L, y);
+  y += 6; doc.text('Prasanna Reddy Garments | Uniforms and workwear | Uppal and Kondapur, Hyderabad', L, y);
   y += 5; doc.text('Phone: +91 98-9628 9628 | Email: info@ksmgtextiles.com', L, y);
   y += 4; doc.setDrawColor(10, 19, 48); doc.setLineWidth(0.6); doc.line(L, y, R, y);
 
@@ -23,6 +42,11 @@ export function makeQuotePdf(enquiry, q) {
 //   if (q.validUntil) doc.text(`Valid until: ${q.validUntil}`, R, y + 5, { align: 'right' });
   if (q.validUntil) doc.text(`Valid until: ${day(q.validUntil)}`, R, y + 5, { align: 'right' });
 
+  if (opts.supersededBy) {
+    y += 9; doc.setTextColor(180, 30, 30); doc.setFont('helvetica', 'bold');
+    doc.text(`SUPERSEDED: replaced by version ${opts.supersededBy}. Do not use this version.`, L, y);
+    doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal');
+  }
   y += 12; doc.setFont('helvetica', 'bold'); doc.text('Prepared for', L, y);
   doc.setFont('helvetica', 'normal');
   y += 5; doc.text(enquiry.name + (enquiry.organisation ? `, ${enquiry.organisation}` : ''), L, y);
@@ -64,8 +88,19 @@ export function makeQuotePdf(enquiry, q) {
     y += 5; doc.text(n, L, y); y += n.length * 4.5;
   }
 
+  const spec = specLines(enquiry.message);
+  if (spec.length) {
+    y += 12; doc.setFont('helvetica', 'bold'); doc.text('Specification and reference', L, y);
+    doc.setFont('helvetica', 'normal');
+    spec.forEach(l => { y += 4.5; if (y > 270) return; doc.text(l, L, y); });
+  }
+
   y += 10; doc.setFont('helvetica', 'bold'); doc.text('Terms', L, y);
   doc.setFont('helvetica', 'normal');
+  if (q.terms) {
+    y += 5; doc.setFont('helvetica', 'bold'); doc.text('Confirmed terms', L, y); doc.setFont('helvetica', 'normal');
+    const t = doc.splitTextToSize(q.terms, R - L); y += 5; doc.text(t, L, y); y += t.length * 4.5 - 1;
+  }
   const terms = [
     'Prices are in Indian Rupees (INR). GST is shown separately.',
     'Fabric, delivery time and payment terms are confirmed by our sales team before the order.',
@@ -73,7 +108,14 @@ export function makeQuotePdf(enquiry, q) {
   ];
   terms.forEach(t => { y += 5; doc.text(`- ${t}`, L, y); });
 
-  doc.save(`Quotation-${enquiry.rfqId}-v${q.version}.pdf`);
+  const base = (opts.siteUrl || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/+$/, '');
+  if (base) {
+    y += 9; doc.setFont('helvetica', 'bold'); doc.text('View this quotation online', L, y);
+    doc.setFont('helvetica', 'normal'); y += 5; doc.setTextColor(0, 70, 160);
+    doc.textWithLink(`${base}/my-requests?ref=${encodeURIComponent(enquiry.rfqId)}`, L, y, { url: `${base}/my-requests?ref=${encodeURIComponent(enquiry.rfqId)}` });
+    doc.setTextColor(0, 0, 0);
+  }
+  return doc;
 }
 
 // "Label: ________" with an optional pre-filled value written on the line.
@@ -125,7 +167,7 @@ export function makeInvoiceTemplatePdf(enquiry, q, po = null, dispatch = null) {
 
   B(); doc.setFontSize(18); doc.text('KSMG Global Private Limited', L, y);
   N(); doc.setFontSize(9);
-  y += 6; doc.text('Uniforms and workwear | Uppal and Kondapur, Hyderabad, Telangana', L, y);
+  y += 6; doc.text('Prasanna Reddy Garments | Uniforms and workwear | Uppal and Kondapur, Hyderabad, Telangana', L, y);
   y += 5; doc.text('Phone: +91 98-9628 9628 | Email: info@ksmgtextiles.com', L, y);
   y += 6; blank('GSTIN:', L, y, 85); doc.text('State: Telangana (Code 36)', R, y, { align: 'right' });
   y += 4; doc.setDrawColor(10, 19, 48); doc.setLineWidth(0.6); doc.line(L, y, R, y);

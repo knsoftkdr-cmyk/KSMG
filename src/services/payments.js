@@ -29,7 +29,7 @@ async function callFunction(body) {
   return data;
 }
 
-// Amount and paid status of each invoice of one request: { [invoiceId]: { amount, paidAt, paymentId, live } }
+// Everything about each invoice of one request: { [invoiceId]: {...} }
 export async function invoicePaymentInfo(enquiryId) {
   const { data, error } = await supabase.rpc('invoice_payment_info', { p_enquiry: String(enquiryId) });
   if (error) throw error;
@@ -40,6 +40,16 @@ export async function invoicePaymentInfo(enquiryId) {
       paidAt: r.paid_at ? new Date(r.paid_at).getTime() : null,
       paymentId: r.payment_id || '',
       live: Boolean(r.live),
+      quoteVersion: r.quote_version == null ? null : Number(r.quote_version),
+      quoteTotal: r.quote_total == null ? null : Number(r.quote_total),
+      adjustmentReason: r.adjustment_reason || '',
+      voided: Boolean(r.voided),
+      hold: r.hold_reason || '',
+      paidAmount: Number(r.paid_amount || 0),
+      lastStatus: r.last_status || '',
+      lastStatusAt: r.last_status_at ? new Date(r.last_status_at).getTime() : null,
+      lastError: r.last_error || '',
+      method: r.last_method || '',
     };
   }
   return out;
@@ -48,6 +58,18 @@ export async function invoicePaymentInfo(enquiryId) {
 export async function setInvoiceAmount(invoiceId, amount) {
   const { error } = await supabase.rpc('set_invoice_amount', { p_invoice: String(invoiceId), p_amount: amount });
   if (error) throw new Error(error.message || 'Could not save the amount.');
+}
+
+// Amount together with the quote version it is for and, when it differs from the quote, the reason shown to the customer.
+export async function setInvoiceDetails(invoiceId, amount, quoteVersion, reason = '') {
+  const { error } = await supabase.rpc('set_invoice_details', { p_invoice: String(invoiceId), p_amount: amount, p_quote_version: quoteVersion ?? null, p_reason: reason });
+  if (error) throw new Error(error.message || 'Could not save the invoice details.');
+}
+
+// Takes an unpaid invoice that was attached to the wrong request out of the customer's view.
+export async function voidInvoice(invoiceId, reason = '') {
+  const { error } = await supabase.rpc('void_invoice', { p_invoice: String(invoiceId), p_reason: reason });
+  if (error) throw new Error(error.message || 'Could not remove the invoice.');
 }
 
 // Opens Razorpay Checkout for one invoice.

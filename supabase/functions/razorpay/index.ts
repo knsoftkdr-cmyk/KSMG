@@ -157,6 +157,11 @@ Deno.serve(async req => {
     if (!enquiry) return reply(404, { error: 'Request not found.' });
     if (enquiry.user_id !== user.id) return reply(403, { error: 'Only the customer can pay this invoice.' });
     if (invoice.paid_at) return reply(409, { error: 'This invoice is already paid.' });
+    // One rule for "may this invoice be paid?": it must belong to this request and match the accepted quotation (or have an approved adjustment).
+    const { data: hold } = await db.rpc('invoice_hold_reason', { p_invoice: String(invoice.id) });
+    if (hold === 'voided') return reply(409, { error: 'This invoice is no longer valid. Please contact our sales team.' });
+    if (hold === 'filename') return reply(409, { error: 'This invoice appears to belong to a different request. Our team is checking it. You do not need to do anything.' });
+    if (hold === 'amount') return reply(409, { error: 'This invoice total differs from your accepted quotation. Our team needs to confirm the change before you pay.' });
     if (!invoice.amount) return reply(409, { error: 'The amount for this invoice is not set yet. Please contact our sales team.' });
 
     let amountPaise: number;

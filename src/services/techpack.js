@@ -79,7 +79,7 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
 
   // Header
   doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
-  doc.text('KSMG Global - Tech Pack', L, y); y += 7;
+  doc.text(opts.meta ? 'KSMG Global Private Limited - Design Specification' : 'KSMG Global Private Limited - Tech Pack', L, y); y += 7;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(110);
   doc.text('Prasanna Reddy Garments | Conceptual design for technical review. Not a final production pattern.', L, y);
   doc.setTextColor(0); y += 6;
@@ -89,12 +89,24 @@ export async function downloadTechPack(d, industryName = '', opts = {}) {
   row('Design name', d.name);
   row('Date', new Date().toLocaleDateString('en-IN'));
   row('Industry', industryName || d.industry);
-  row('Garment', d.garment === 'Pair' ? 'School set: shirt with trousers (boys) / skirt (girls)' : d.garment);
+  row('Garment', d.garment === 'Pair' ? 'Uniform set: shirt with trousers (boys) / skirt (girls)' : d.garment);
   row('Fabric', d.fabric);
   row('Pattern', d.pattern || 'Plain');
   row('Decoration', d.decoration);
   row('Logo artwork', opts.logoUrl ? 'Uploaded in the studio (see below); send the original file' : 'Customer to share the logo file separately');
   y += 2; line();
+
+  // Design specification block (revision, approval, fabrics per garment, artwork placement)
+  if (opts.meta) {
+    const m = opts.meta;
+    heading('Design specification');
+    row('Revision', `Rev ${m.rev}`);
+    row('Approval status', m.approval);
+    (m.fabrics || []).forEach(([k, v]) => row(k, v));
+    row('Artwork placement', m.placement);
+    row('Artwork size (approx.)', m.size);
+    line();
+  }
 
   // Shirt style (school set)
   const st = e.style || {};

@@ -14,7 +14,7 @@ export const COMPANY = {
   email: 'info@ksmgtextiles.com',
 };
 
-export const EVENTS = ['request_received', 'quote_sent', 'sample_sent', 'invoice_uploaded', 'dispatched', 'status_changed'];
+export const EVENTS = ['request_received', 'quote_sent', 'sample_sent', 'invoice_uploaded', 'dispatched', 'status_changed', 'details_needed', 'po_correction'];
 // Sent by the razorpay function, not by send-email (no caller can trigger it directly).
 export const PAYMENT_EVENTS = ['payment_received'];
 
@@ -222,6 +222,32 @@ function content(event, ctx) {
       };
     }
 
+    case 'po_correction':
+      return {
+        subject: `Please correct your purchase order for ${rfq}`,
+        preheader: 'Our team found something to correct in your purchase order.',
+        lead: 'Thank you for sending your purchase order. We need one correction before we can go ahead.',
+        paragraphs: [
+          ctx.po && ctx.po.review_note ? `What to correct: ${ctx.po.review_note}` : 'Please log in to see what needs to be corrected.',
+          'Please log in, open your request and use "Replace PO" to upload the corrected file.',
+        ],
+        rows: [...base, ...(ctx.po && ctx.po.file_name ? [['File received', ctx.po.file_name]] : [])],
+        cta: 'Replace PO',
+      };
+
+    case 'details_needed':
+      return {
+        subject: `We need a few details for ${rfq}`,
+        preheader: 'Please send us the details we asked for so we can prepare your quotation.',
+        lead: 'To prepare your quotation, we need a little more information from you.',
+        paragraphs: [
+          ctx.question ? `Our question: ${ctx.question}` : 'Please log in to see our question.',
+          'Please log in, open your request and use "Send details". We will continue as soon as we hear from you.',
+        ],
+        rows: base,
+        cta: 'Send details',
+      };
+
     case 'status_changed': {
       const status = e.status;
       const m = STATUS_MESSAGES[status];
@@ -247,7 +273,7 @@ const GOLD = '#c9a24b';
 
 function renderHtml(c, ctx) {
   const name = escapeHtml(ctx.enquiry.name || 'Customer');
-  const link = ctx.siteUrl ? `${ctx.siteUrl.replace(/\/+$/, '')}/my-requests` : '';
+  const link = ctx.siteUrl ? `${ctx.siteUrl.replace(/\/+$/, '')}/my-requests${ctx.enquiry && ctx.enquiry.rfq_id ? `?ref=${encodeURIComponent(ctx.enquiry.rfq_id)}` : ''}` : '';
   const rows = c.rows.map(([k, v]) => {
     const strong = k === c.strongRow;
     return `<tr>
@@ -294,7 +320,7 @@ You are receiving this email about your request ${escapeHtml(ctx.enquiry.rfq_id)
 }
 
 function renderText(c, ctx) {
-  const link = ctx.siteUrl ? `${ctx.siteUrl.replace(/\/+$/, '')}/my-requests` : '';
+  const link = ctx.siteUrl ? `${ctx.siteUrl.replace(/\/+$/, '')}/my-requests${ctx.enquiry && ctx.enquiry.rfq_id ? `?ref=${encodeURIComponent(ctx.enquiry.rfq_id)}` : ''}` : '';
   const width = Math.max(...c.rows.map(([k]) => k.length));
   return [
     `Dear ${ctx.enquiry.name || 'Customer'},`,

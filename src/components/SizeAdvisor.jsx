@@ -81,8 +81,9 @@ export default function SizeAdvisor() {
         <div className="sa-intro-text">
           <p style={{ fontSize: 13 }}>
             Hold an A4 sheet flat against your chest (portrait, facing the camera) and take a
-            full-body front photo, standing straight with shoes. Your photo stays in your browser
-            and is not uploaded to our server.
+            full-body front photo, standing straight with shoes. Your photo is processed in your browser and is not
+            uploaded to our server. When you press Calculate, your browser downloads a small body-detection model
+            from jsDelivr and Google. This is an optional estimate only; the size chart is the reference.
           </p>
           <small>Sample photo, illustration only.</small>
         </div>

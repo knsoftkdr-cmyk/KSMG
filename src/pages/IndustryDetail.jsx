@@ -6,6 +6,7 @@ import Photo from '../components/Photo.jsx';
 import IndIcon from '../components/IndIcon.jsx';
 import usePageMeta from '../hooks/usePageMeta.js';
 import CatalogueLinks from '../components/CatalogueLinks.jsx';
+import { kitsFor } from '../data/kits.js';
 const TAG = {
   schools: 'Complete Uniform Solutions for Schools, Colleges and Educational Institutions',
   healthcare: 'Reliable Uniforms for Hospitals, Clinics and Medical Institutions',
@@ -53,6 +54,23 @@ export default function IndustryDetail() {
         </div>
         <div className="row"><Link className="btn gold" to="/quote">Request a quote</Link><Link className="btn ghost" to={`/products?industry=${slug}`}>All {ind.name} products</Link></div>
       </section>
+      {kitsFor(slug).length > 0 && (
+        <section className="wrap alt" id="kits">
+          <h2>Whole-kit shortlists</h2>
+          <p className="note">Pick the items you need and send the whole kit to us as one quote request. We confirm fabric, colours and sizes with you before production.</p>
+          <div className="grid">
+            {kitsFor(slug).map(k => (
+              <div className="card kit-card" key={k.id}>
+                <h3>{k.name}</h3>
+                <p>{k.note}</p>
+                <ul>{k.items.map(i => <li key={i}>{i}</li>)}</ul>
+                <Link className="btn gold" to={`/quote?industry=${slug}&kit=${k.id}`}>Request this kit</Link>
+                {k.link && <p><Link to={k.link}>{k.linkLabel}</Link></p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {products.length > 0 && (
         <section className="wrap alt">
           <h2>Our products</h2>

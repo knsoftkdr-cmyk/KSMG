@@ -134,12 +134,12 @@ const BOTTOM_AT = { boy: { x: 12, y: 136, s: 0.88 }, girl: { x: 212, y: 140, s: 
 const at = p => `translate(${p.x} ${p.y}) scale(${p.s})`;
 
 // logo(side) -> SVG markup for the logo in shirt space ('' for none)
-export function pairSvg({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, sleeve, panels, id = 'pair', logo = () => '' } = {}) {
+export function pairSvg({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, skirtColour, skirtTex, sleeve, panels, id = 'pair', logo = () => '' } = {}) {
   id = clean(id);
   const shirt = side => `<g transform="${at(SHIRT_AT[side])}">${shirtSvg({ colour: shirtColour, pattern: shirtPattern, tex: shirtTex, sleeve, panels, id: `${id}${side}s` })}${logo(side)}</g>`;
   const label = (x, text) => `<text x="${x}" y="11" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="currentColor" opacity="0.65">${text}</text>`;
   return `<ellipse cx="100" cy="322" rx="62" ry="5" fill="rgba(0,0,0,0.10)"/><ellipse cx="300" cy="318" rx="74" ry="6" fill="rgba(0,0,0,0.10)"/>`
     + shirt('boy') + `<g transform="${at(BOTTOM_AT.boy)}">${trousersSvg({ colour: pantColour, tex: pantTex, id: `${id}t` })}</g>`
-    + shirt('girl') + `<g transform="${at(BOTTOM_AT.girl)}">${skirtSvg({ colour: pantColour, tex: pantTex, id: `${id}k` })}</g>`
+    + shirt('girl') + `<g transform="${at(BOTTOM_AT.girl)}">${skirtSvg({ colour: skirtColour || pantColour, tex: skirtTex === undefined || skirtTex === null ? pantTex : skirtTex, id: `${id}k` })}</g>`
     + label(100, 'BOYS') + label(300, 'GIRLS');
 }

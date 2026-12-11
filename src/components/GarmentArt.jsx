@@ -9,8 +9,8 @@ export default function GarmentArt({ garment, colour, stroke, pattern }) {
 }
 
 // School set for "Pair": boys shirt + trousers and girls shirt + skirt.
-export function PairArt({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, sleeve, panels }) {
+export function PairArt({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, skirtColour, skirtTex, sleeve, panels }) {
   const id = useId().replace(/:/g, '');
-  const html = pairSvg({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, sleeve, panels, id });
+  const html = pairSvg({ shirtColour, shirtPattern, shirtTex, pantColour, pantTex, skirtColour, skirtTex, sleeve, panels, id });
   return <g dangerouslySetInnerHTML={{ __html: html }} />;
 }

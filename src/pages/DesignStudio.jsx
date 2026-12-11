@@ -1,11 +1,11 @@
 // import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
-import { useState, useMemo, useEffect, lazy, Suspense, Component } from 'react';
+import { useState, useMemo, useEffect, useRef, lazy, Suspense, Component } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { fabricSpec, FABRIC_FIELDS, COLLAR_STYLES, SLEEVE_STYLES } from '../data/fabrics.js';
 import { shareUrl, readShareCode } from '../services/share.js';
 import { submitEnquiry } from '../services/enquiries.js';
 import { notifyCustomer } from '../services/notify.js';
-import { INDUSTRIES } from '../data/industries.js';
+import { INDUSTRIES, industryName } from '../data/industries.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { useAuth } from '../services/auth.jsx';
 import { listDesigns, saveDesign, deleteDesign, updateDesign, listVersions } from '../services/designs.js';
@@ -16,6 +16,12 @@ import GarmentArt, { PairArt } from '../components/GarmentArt.jsx';
 import { PAIR_VIEWBOX, SHIRT_AT } from '../data/pairArt.js';
 import SizeAdvisor from '../components/SizeAdvisor.jsx';
 import { downloadTechPack } from '../services/techpack.js';
+import { gLabel, SET_PIECES, TEMPLATES, LOGO_ZONES, FRONT_ZONES, LOGO_PRESETS, toMm, AGE_GROUPS, sideLabel, texInfo } from '../data/studioData.js';
+import { artworkSig, proofStatus, makeArtworkProofPdf } from '../services/artworkProof.js';
+import { loadCatalogue, lookTitle, collectionName, fabricCode } from '../services/catalogue.js';
+import SizeImport from '../components/SizeImport.jsx';
+import SizeCharts from '../components/SizeCharts.jsx';
+import { getAll as getAllProducts } from '../services/db.js';
 const Garment3D = lazy(() => import('../components/Garment3D.jsx'));
 const GARMENTS = ['Pair', 'Apron', 'Skirt', 'Pinafore', 'Blazer', 'Scrub top', 'Lab coat', 'Chef coat', 'Salon wear', 'Coverall', 'Hi-vis jacket', 'Gown'];
 const FABRICS = ['Cotton', 'Poly-cotton blend', 'Polyester', 'To be advised by sales team'];
@@ -86,6 +92,9 @@ const PANT_TEX = [
   ['Belinda R Blue', '/images/textures/belinda-r-blue.jpg'],
 ];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+const DRAFT_KEY = 'ksmg-studio-draft';
+const STEPS = ['style', 'colour', 'logo', 'sizes'];
+const STEP_NAMES = ['Style', 'Colour', 'Logo', 'Sizes'];
 const EMPTY_QTY = { XS: 0, S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0 };
 const EMPTY_PQ = { mShirt: EMPTY_QTY, mPant: EMPTY_QTY, fShirt: EMPTY_QTY, fSkirt: EMPTY_QTY };
 
@@ -146,6 +155,24 @@ export default function DesignStudio() {
   const [pantColour, setPantColour] = useState('#0a1330');
   const [shirtTex, setShirtTex] = useState('');
   const [pantTex, setPantTex] = useState('');
+  // Skirt can differ from the trousers: '' / null means "same as trousers".
+  const [skirtColour, setSkirtColour] = useState('');
+  const [skirtTex, setSkirtTex] = useState(null);
+  const [pantFabric, setPantFabric] = useState('');
+  const [skirtFabric, setSkirtFabric] = useState('');
+  const [ageGroup, setAgeGroup] = useState('students');
+  const [zone, setZone] = useState(LOGO_ZONES[0]);
+  const [skipBranding, setSkipBranding] = useState(false);
+  const [logoName, setLogoName] = useState('');
+  const [proofs, setProofs] = useState([]);
+  const [fabCmp, setFabCmp] = useState([]);
+  const [reviewed, setReviewed] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [draftRev, setDraftRev] = useState(1);
+  const [draftMsg, setDraftMsg] = useState('');
+  const [draft, setDraft] = useState(() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; } });
+  const dragRef = useRef(null);
+  const [fromLook, setFromLook] = useState(null);
   const [tab, setTab] = useState('style');
   const [part, setPart] = useState('shirt');
   // School shirt options (Pair): contrast panels, collar and sleeve style.
@@ -211,7 +238,7 @@ export default function DesignStudio() {
       ? [...document.querySelectorAll('.g3d canvas')].slice(0, 2).map(snapshot).filter(Boolean)
       : [];
     const d = { name: dname.trim() || 'Current design', industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq } };
-    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews }).catch(() => setMsg('Could not create the tech pack.'));
+    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews, meta: specMeta() }).catch(() => setMsg('Could not create the tech pack.'));
   };
   const uid = user?.id;
 
@@ -219,12 +246,21 @@ export default function DesignStudio() {
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
     panels, style: { collar: collarStyle, sleeve },
+    skirtColour, skirtTex, pantFabric, skirtFabric, ageGroup, zone, skipBranding, proofs: proofs.slice(-10),
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
     setShirtTex(e.shirtTex || '');
     if (e.pantColour) setPantColour(e.pantColour);
     setPantTex(e.pantTex || '');
+    setSkirtColour(e.skirtColour || '');
+    setSkirtTex(e.skirtTex ? e.skirtTex : (e.skirtColour ? '' : null));
+    setPantFabric(FABRICS.includes(e.pantFabric) ? e.pantFabric : '');
+    setSkirtFabric(FABRICS.includes(e.skirtFabric) ? e.skirtFabric : '');
+    setAgeGroup(e.ageGroup === 'adults' ? 'adults' : 'students');
+    setZone(LOGO_ZONES.includes(e.zone) ? e.zone : LOGO_ZONES[0]);
+    setSkipBranding(!!e.skipBranding);
+    setProofs(Array.isArray(e.proofs) ? e.proofs.slice(-10) : []);
     setPanels({ ...NO_PANELS, ...(e.panels || {}) });
     const st = e.style || {};
     setCollarStyle(COLLAR_STYLES.includes(st.collar) ? st.collar : COLLAR_STYLES[0]);
@@ -276,6 +312,7 @@ export default function DesignStudio() {
     if (s.sleeve) setSleeve(s.sleeve);
   };
   const undo = () => { if (hist.i > 0) { applySnap(hist.list[hist.i - 1]); setHist(h => ({ ...h, i: h.i - 1 })); } };
+  useEffect(() => { setReviewed(false); }, [snap, logoUrl, zone, skipBranding, pantFabric, skirtFabric, skirtColour, skirtTex]);
   const redo = () => { if (hist.i < hist.list.length - 1) { applySnap(hist.list[hist.i + 1]); setHist(h => ({ ...h, i: h.i + 1 })); } };
 
   const loadDesigns = () => listDesigns().then(setDesigns).catch(() => setMsg('Could not load your saved designs.'));
@@ -338,7 +375,7 @@ const addToOrder = () => {
   if (total < 1) return setMsg('Enter sizes and quantities first.');
   setOrder(o => [...o, { id: Date.now(), garment, colour, colourName, pattern, fabric, decoration, sizes: { ...qty }, total, hasLogo: !!logoUrl }]);
   setQty(EMPTY_QTY); setPq(EMPTY_PQ);
-  setMsg(`${garment} added to your order.`);
+  setMsg(`${gLabel(garment)} added to your order.`);
 };
 const removeFromOrder = id => setOrder(o => o.filter(x => x.id !== id));
 const orderTotal = order.reduce((a, l) => a + l.total, 0);
@@ -351,6 +388,43 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
   const [lx, ly] = LOGO_POS[garment];
   const indName = (INDUSTRIES.find(i => i.slug === industry) || {}).name || industry;
   const colourLabel = c => (COLOURS.find(x => x[1] === c) || ['', c])[0] || c;
+
+  // ---- Studio v2: revision, artwork proof, bottoms, progress ----
+  const rev = editId ? versions.length + 1 : draftRev;
+  const artSig = artworkSig({ hasLogo: !!logoUrl, logoName, zone, decoration, skipped: skipBranding, pos: logoPos, posGirl: garment === 'Pair' ? logoPosGirl : null });
+  const pst = proofStatus(proofs, artSig);
+  const isSkirt = part === 'skirt';
+  const bColour = isSkirt ? (skirtColour || pantColour) : pantColour;
+  const bTex = isSkirt ? (skirtTex === null ? pantTex : skirtTex) : pantTex;
+  const setBColour = v => (isSkirt ? setSkirtColour(v) : setPantColour(v));
+  const setBTex = v => (isSkirt ? setSkirtTex(v) : setPantTex(v));
+  const stepIdx = STEPS.indexOf(tab);
+  const fabricLine = garment === 'Pair' ? `shirt ${fabric}, trousers ${pantFabric || fabric}, skirt ${skirtFabric || pantFabric || fabric}` : fabric;
+  const brandLine = skipBranding ? 'Branding skipped (no logo or decoration)' : logoUrl ? `${zone}, about ${toMm(logoPos.size)} mm, ${decoration}` : 'No logo added';
+  const primary = (() => {
+    if (stepIdx >= 0 && stepIdx < 3) return { label: `Next: ${STEP_NAMES[stepIdx + 1]}`, act: () => setTab(STEPS[stepIdx + 1]) };
+    if (total < 1) return { label: 'Enter sizes to continue', act: () => { setTab('sizes'); document.querySelector('.ds-sizes input')?.focus(); } };
+    if (!reviewed) return { label: 'Review design summary', act: () => { setReviewed(true); setSummaryOpen(true); } };
+    return null;
+  })();
+  const curSel = () => {
+    const pick = (tex, list, hex, who) => {
+      if (tex) { const n = (list.find(t => t[1] === tex) || ['', ''])[0]; const i = texInfo(n); return { who, label: `${who}: ${n}`, name: i.name, code: i.code, pattern: i.pattern, tex, colour: '' }; }
+      return { who, label: `${who}: ${colourLabel(hex)}`, name: colourLabel(hex), code: '-', pattern: garment === 'Pair' ? 'Plain colour' : pattern, tex: '', colour: hex };
+    };
+    if (garment !== 'Pair') return pick('', [], colour, gLabel(garment));
+    return part === 'shirt' ? pick(shirtTex, SHIRT_TEX, shirtColour, 'Shirt') : pick(bTex, PANT_TEX, bColour, isSkirt ? 'Skirt' : 'Trousers');
+  };
+  const addCompare = c => setFabCmp(l => [...l.filter(x => x.label !== c.label), c].slice(-3));
+  const swatchLink = () => {
+    const items = fabCmp.length ? fabCmp : [curSel()];
+    return `/quote?samples=1&swatch=${encodeURIComponent(items.map(c => `${c.label}${c.code !== '-' ? ` (code ${c.code})` : ''}`).join('; '))}`;
+  };
+  const specMeta = () => ({
+    rev, approval: skipBranding ? 'No artwork (branding skipped)' : pst.text,
+    placement: skipBranding || !logoUrl ? 'No logo' : zone, size: logoUrl && !skipBranding ? `${toMm(logoPos.size)} mm x ${toMm(logoPos.size)} mm` : '-',
+    fabrics: garment === 'Pair' ? [['Shirt fabric', fabric], ['Trousers fabric', pantFabric || fabric], ['Skirt fabric', skirtFabric || pantFabric || fabric]] : [['Fabric', fabric]],
+  });
 
   // Shirt style lines for the quote text and approvals (school set only).
   const shirtStyleLines = () => {
@@ -367,7 +441,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
   const [params] = useSearchParams();
   const location = useLocation();
   const [shareMsg, setShareMsg] = useState('');
-  const link = () => shareUrl({ name: dname.trim(), industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: designExtra() });
+  const link = () => shareUrl({ name: dname.trim(), industry, garment, fabric, colour, decoration, pattern, sizes: qty, rev, extra: { ...designExtra(), proofVersion: proofs.length, proofApproved: pst.kind === 'approved' } });
   const copyLink = async () => {
     const url = link();
     try { await navigator.clipboard.writeText(url); setShareMsg('Link copied. Paste it in WhatsApp, email or chat.'); }
@@ -377,6 +451,52 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
     try { await navigator.share({ title: 'Uniform design from KSMG Design Studio', text: 'Please review this uniform design.', url: link() }); }
     catch { /* cancelled */ }
   };
+
+  // Coming from a product page or the compare page (?product=<id>): carry its SKU and compatible options.
+  const [fromProduct, setFromProduct] = useState(null);
+  useEffect(() => {
+    const pid = params.get('product');
+    if (!pid || params.get('share')) return;
+    getAllProducts('products').then(all => {
+      const p = all.find(x => x.id === pid);
+      if (!p) return;
+      setFromProduct(p);
+      if (INDUSTRIES.some(i => i.slug === p.industry)) setIndustry(p.industry);
+      const gl = `${p.name || ''} ${p.category || ''}`.toLowerCase();
+      const g = GARMENTS.find(x => x !== 'Pair' && gl.includes(x.toLowerCase().split(' ')[0]));
+      if (g) setGarment(g);
+      const fl = (p.fabric || '').toLowerCase();
+      const f = fl.includes('poly') && fl.includes('cotton') ? FABRICS[1] : fl.includes('cotton') ? FABRICS[0] : fl.includes('poly') ? FABRICS[2] : '';
+      if (f) setFabric(f);
+      setDecoration(p.embroidery ? 'Embroidery' : p.print ? 'Screen print' : 'None');
+      setDname(old => old || `Based on SKU ${p.sku || p.name}`);
+    }).catch(() => {});
+    // Run once for the link the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Deep links: ?template=<id>, ?step=<style|colour|logo|sizes>, ?look=<catalogue id> (carries the catalogue design into the quote).
+  useEffect(() => {
+    if (params.get('share')) return;
+    const t = TEMPLATES.find(x => x.id === params.get('template'));
+    if (t) applyTemplate(t);
+    if (STEPS.includes(params.get('step'))) setTab(params.get('step'));
+    const lid = params.get('look');
+    if (!lid) return;
+    loadCatalogue().then(data => {
+      const l = data.looks.find(x => x.id === lid);
+      if (!l) return;
+      const roles = (l.f || []).map(f => f.role);
+      setFromLook({ id: l.id, title: lookTitle(l, data), collection: collectionName(data, l.c), fabrics: (l.f || []).map(f => `${f.role}: ${fabricCode(f)}${f.d ? ` (${f.d})` : ''}`) });
+      const sec = (l.s || [])[0];
+      if (INDUSTRIES.some(i => i.slug === sec)) setIndustry(sec);
+      if (roles.includes('Shirt') && roles.some(r => /trousers|skirt/i.test(r))) setGarment('Pair');
+      else if (roles.includes('Shirt')) setGarment('Shirt');
+      setDname(old => old || `Based on catalogue ${l.id}`);
+    }).catch(() => {});
+    // Run once for the link the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Opening a shared link fills the studio with that design.
   const [shared, setShared] = useState(null);
@@ -411,9 +531,9 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
       answer === 'approve' ? 'DESIGN APPROVED by the customer.' : 'CHANGES REQUESTED by the customer.',
       ap.note.trim() ? `Customer notes: ${ap.note.trim()}` : '',
       '',
-      `Design: ${shared?.name || 'Shared design'}`,
+      `Design: ${shared?.name || 'Shared design'} (Rev ${shared?.rev || 1})`,
       `Industry: ${indName}`,
-      `Garment: ${garment}`,
+      `Garment: ${gLabel(garment)}`,
       `Fabric: ${fabric}`,
       ...shirtStyleLines(),
       `Decoration: ${decoration}`,
@@ -438,45 +558,104 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
     const sizeText = SIZES.filter(s => qty[s] > 0).map(s => `${s}: ${qty[s]}`).join(', ') || 'not entered yet';
     const text = [
       'Design from Design Studio (conceptual preview, for technical review):',
+      fromLook ? `Based on catalogue design ${fromLook.id}: ${fromLook.title} (${fromLook.collection}). Fabric codes: ${fromLook.fabrics.join('; ') || 'to be confirmed'}` : null,
+      fromProduct ? `Based on product: ${fromProduct.name}${fromProduct.sku ? ` (SKU ${fromProduct.sku})` : ''}` : null,
       `Industry: ${ind ? ind.name : industry}`,
-      `Garment: ${garment}`,
+      `Garment: ${gLabel(garment)}`,
       `Colour: ${colourName}`,
+      `Revision: Rev ${rev}`,
       `Pattern: ${pattern}`,
-      `Fabric: ${fabric}`,
+      `Fabric: ${fabricLine}`,
       ...shirtStyleLines(),
+      `Branding: ${brandLine}`,
+      !skipBranding && logoUrl ? `Artwork proof: ${pst.text}` : null,
       `Decoration: ${decoration}`,
       `Logo: ${logoUrl ? 'yes (will share the file separately)' : 'none'}`,
       `Sizes: ${sizeText}`,
       `Total quantity: ${total}`,
       price ? `Estimated price (indicative): Rs ${price.unitNet} per piece, about Rs ${price.total} in total` : 'Estimated price: not calculated',
-    ].join('\n');
-    const orderText = orderLines.map((l, i) => `${i + 1}. ${l.garment} | ${l.colourName} | ${l.pattern} | ${l.fabric} | ${l.decoration} | Logo: ${l.hasLogo ? 'yes' : 'none'} | Sizes: ${SIZES.filter(s => l.sizes[s] > 0).map(s => `${s}: ${l.sizes[s]}`).join(', ')} | Qty: ${l.total}${l.unitNet ? ` | about Rs ${l.unitNet} per piece` : ''}`).join('\n');
+    ].filter(Boolean).join('\n');
+    const orderText = orderLines.map((l, i) => `${i + 1}. ${gLabel(l.garment)} | ${l.colourName} | ${l.pattern} | ${l.fabric} | ${l.decoration} | Logo: ${l.hasLogo ? 'yes' : 'none'} | Sizes: ${SIZES.filter(s => l.sizes[s] > 0).map(s => `${s}: ${l.sizes[s]}`).join(', ')} | Qty: ${l.total}${l.unitNet ? ` | about Rs ${l.unitNet} per piece` : ''}`).join('\n');
     const fullText = order.length > 0
       ? `Order from Design Studio (conceptual preview, for technical review):\nIndustry: ${ind ? ind.name : industry}\n${orderText}\nTotal quantity: ${orderTotal}\nEstimated total (indicative): Rs ${orderSum}`
       : text;
     try { sessionStorage.setItem('ksmg-design', JSON.stringify({ text: fullText, total: order.length > 0 ? orderTotal : total, industry: ind ? ind.name : '' })); } catch { /* ignore */ }
   };
 
- function onLogo(e) {
-    const input = e.target;
-    const f = input.files && input.files[0];
+  const applyTemplate = t => {
+    const x = t.set;
+    if (x.industry) setIndustry(x.industry);
+    setGarment(x.garment); setFabric(x.fabric); setPattern('Plain'); setPart('shirt');
+    if (x.garment === 'Pair') {
+      setShirtColour(x.shirtColour); setPantColour(x.pantColour); setShirtTex(''); setPantTex(''); setSkirtColour(''); setSkirtTex(null);
+      setPanels({ ...NO_PANELS, ...(x.panels || {}) }); setSleeve(x.sleeve); setMode(threeOn ? '3d' : '2d');
+    } else { setColour(x.colour); }
+    setMsg(`Template applied: ${t.group}, ${t.name}. Adjust anything you like.`);
+  };
+  const duplicateDesign = async d => {
+    try { await saveDesign({ ...d, name: `${d.name} (copy)`.slice(0, 80) }); setMsg(`Duplicated "${d.name}". Open the copy to make a variant.`); await loadDesigns(); }
+    catch (e) { setMsg(/row-level|policy/i.test(e?.message || '') ? 'You can save at most 20 designs. Delete one first.' : 'Could not duplicate the design.'); }
+  };
+  const saveVariant = async () => {
+    const name = `${dname.trim() || 'Design'} (variant)`.slice(0, 80);
+    try { await saveDesign({ name, industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq } }); setMsg(`Saved "${name}" as a new design. The one you are editing is unchanged.`); await loadDesigns(); }
+    catch (e) { setMsg(/row-level|policy/i.test(e?.message || '') ? 'You can save at most 20 designs. Delete one first.' : 'Could not save the variant.'); }
+  };
+  const saveDraft = () => {
+    const d = { at: Date.now(), name: dname, industry, garment, fabric, colour, decoration, pattern, qtyOther, pq, extra: designExtra(), rev: draftRev + 1 };
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); setDraft(d); setDraftRev(draftRev + 1); setDraftMsg('Draft saved on this device. The logo file is not kept; add it again when you return.'); }
+    catch { setDraftMsg('Could not save the draft on this device.'); }
+  };
+  const resumeDraft = () => {
+    const d = draft; if (!d) return;
+    setIndustry(d.industry); setGarment(GARMENTS.includes(d.garment) ? d.garment : 'Pair'); setFabric(d.fabric); setColour(d.colour);
+    setDecoration(d.decoration); setPattern(d.pattern || 'Plain'); setQty({ ...EMPTY_QTY, ...d.qtyOther }); setPq(d.pq || EMPTY_PQ);
+    loadExtra(d.extra || {}); setDname(d.name || ''); setDraftRev(d.rev || 1); setDraftMsg('Draft loaded.'); setDraft(null);
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+  };
+  const discardDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } setDraft(null); };
+  const sampleSet = () => {
+    if (garment === 'Pair') setPq(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Object.fromEntries(SIZES.map(sz => [sz, (Number(v[sz]) || 0) + 1]))])));
+    else setQty(o => Object.fromEntries(SIZES.map(sz => [sz, (Number(o[sz]) || 0) + 1])));
+    setMsg('Added one sample piece of every size for fitting.');
+  };
+  const snapshotPreview = () => (threeOn && mode === '3d' ? [...document.querySelectorAll('.g3d canvas')].slice(0, 1).map(snapshot).filter(Boolean)[0] : null);
+  const makeProof = async () => {
+    const v = proofs.length + 1;
+    setProofs(l => [...l, { v, at: Date.now(), sig: artSig, approvedAt: null }].slice(-10));
+    try {
+      await makeArtworkProofPdf({ name: dname.trim() || 'Current design', rev, version: v, garment: gLabel(garment), decoration: skipBranding ? 'None' : decoration, zone, sizeMm: toMm(logoPos.size), rot: logoPos.rot || 0,
+        logoUrl, logoName, preview: snapshotPreview(), skipped: skipBranding, approvedAt: null });
+      setMsg(`Artwork proof v${v} created. Check it, then approve it here.`);
+    } catch { setMsg('Could not create the artwork proof.'); }
+  };
+  const approveProof = () => {
+    if (!window.confirm(`Approve artwork proof v${proofs.length}? If you change the logo, placement, size or decoration later, you will need to approve a new proof.`)) return;
+    setProofs(l => l.map((x, i) => (i === l.length - 1 ? { ...x, approvedAt: Date.now() } : x)));
+  };
+  // Drag the logo on the 2D picture.
+  const onLogoDown = (e, side) => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ } dragRef.current = { side, el: e.currentTarget.parentNode }; };
+  const onLogoMove = e => {
+    const d = dragRef.current; if (!d) return;
+    const svg = d.el.ownerSVGElement || d.el; const m = d.el.getScreenCTM && d.el.getScreenCTM(); if (!m) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(m.inverse());
+    const upd = o => ({ ...o, dx: Math.round(q.x - lx - o.size / 2), dy: Math.round(q.y - ly - o.size / 2) });
+    if (d.side === 'girl') setLogoPosGirl(upd); else setLogoPos(upd);
+  };
+  const onLogoUp = () => { dragRef.current = null; };
+  const logoDrag = side => ({ onPointerDown: e => onLogoDown(e, side), onPointerMove: onLogoMove, onPointerUp: onLogoUp, onPointerCancel: onLogoUp, style: { cursor: 'grab', touchAction: 'none' } });
+  const [logoDrop, setLogoDrop] = useState(false);
+
+  function acceptLogo(f, input) {
     if (!f) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
-      setMsg('Please choose a PNG, JPG or WEBP image.');
-      input.value = '';
-      return;
-    }
-    if (f.size > 2 * 1024 * 1024) {
-      setMsg('Logo is too big. Please use an image under 2 MB.');
-      input.value = '';
-      return;
-    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) { setMsg('Please choose a PNG, JPG or WEBP image.'); if (input) input.value = ''; return; }
+    if (f.size > 2 * 1024 * 1024) { setMsg('Logo is too big. Please use an image under 2 MB.'); if (input) input.value = ''; return; }
     if (logoUrl) URL.revokeObjectURL(logoUrl);
-    setLogoOk(true);
-    setLogoUrl(URL.createObjectURL(f));
-    setMsg('');
-}
-  if (features.ready && !features.on.classic) {
+    setLogoOk(true); setLogoUrl(URL.createObjectURL(f)); setLogoName(f.name); setSkipBranding(false); setMsg('');
+  }
+  function onLogo(e) { acceptLogo(e.target.files && e.target.files[0], e.target); }
+   if (features.ready && !features.on.classic) {
     return (
       <section className="wrap narrow">
         <h1>Custom Design Studio</h1>
@@ -494,11 +673,24 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             <Link to="/brochure">Brochure</Link>
           </nav>
         </div>
+        {fromLook && !shared && (
+          <div className="ds-from" role="note">
+            <strong>Started from catalogue design {fromLook.id}: {fromLook.title}.</strong> Its fabric codes ({fromLook.fabrics.join('; ') || 'to be confirmed'}) are carried to your quote and sample request. <Link to="/catalogue">Back to the catalogue</Link>
+          </div>
+        )}
+        {fromProduct && !shared && (
+          <div className="ds-from" role="note">
+            <strong>Started from {fromProduct.name}{fromProduct.sku ? ` (SKU ${fromProduct.sku})` : ''}.</strong>{' '}
+            Compatible options carried over: {[fromProduct.industry && industryName(fromProduct.industry), fromProduct.fabric, fromProduct.embroidery && 'embroidery', fromProduct.print && 'printing', fromProduct.logo && 'logo placement'].filter(Boolean).join(', ')}.
+            {' '}<Link to={`/products/${fromProduct.id}`}>Back to product</Link>
+          </div>
+        )}
         {shared && (
           <div className="ds-shared" role="region" aria-label="Shared design review">
             <div className="ds-shared-head">
               <span className="ds-shared-tag">Shared design</span>
               <h2>{shared.name || 'Uniform design for your review'}</h2>
+              <p className="ds-hint">Revision {shared.rev || 1}{shared.extra && shared.extra.proofVersion ? `. Artwork proof v${shared.extra.proofVersion}: ${shared.extra.proofApproved ? 'approved' : 'awaiting approval'}` : ''}.</p>
               <p>Look at the design below (turn it in 3D, check colours and sizes). Then approve it or tell us what to change. Your answer goes straight to the KSMG team.</p>
             </div>
             {apDone ? (
@@ -525,7 +717,13 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             )}
           </div>
         )}
-        <p className="ds-note"><strong>Conceptual preview only.</strong> This is not a manufacturing-ready pattern. Our team reviews every design before quoting. Fabric options are to be confirmed by the company.</p>
+        {draft && !draftMsg && !shared && !params.get('product') && (
+          <div className="ds-from" role="note">
+            You have a saved draft from {new Date(draft.at).toLocaleString()}.{' '}
+            <button type="button" className="btn gold" onClick={resumeDraft}>Resume draft</button>{' '}
+            <button type="button" className="btn ghost" onClick={discardDraft}>Discard</button>
+          </div>
+        )}
       </div>
 
       <div className="ds-grid">
@@ -540,6 +738,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
 
           {tab === 'style' && (
             <>
+              <div className="ds-field ds-templates">
+                <span>Start from a template</span>
+                <div className="ds-chips">
+                  {TEMPLATES.map(t => <button key={t.id} type="button" className="ds-chip" title={t.note} onClick={() => applyTemplate(t)}>{t.group}: {t.name}</button>)}
+                </div>
+              </div>
               <label>Industry
                 <select value={industry} onChange={e => setIndustry(e.target.value)}>
                   {INDUSTRIES.map(i => <option key={i.slug} value={i.slug}>{i.name}</option>)}
@@ -547,15 +751,33 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               </label>
               <label>Garment
                 <select value={garment} onChange={e => changeGarment(e.target.value)}>
-                  {GARMENTS.map(g => <option key={g}>{g}</option>)}
+                  {GARMENTS.map(g => <option key={g} value={g}>{gLabel(g)}</option>)}
                 </select>
               </label>
-              <label>Fabric
+              {garment === 'Pair' && <p className="ds-hint ds-pieces"><strong>Uniform set includes:</strong> {SET_PIECES}</p>}
+              <label>{garment === 'Pair' ? 'Shirt fabric' : 'Fabric'}
                 <select value={fabric} onChange={e => setFabric(e.target.value)}>
                   {FABRICS.map(f => <option key={f}>{f}</option>)}
                 </select>
                 <small className="ds-hint">In 3D, the fabric changes how the cloth surface looks: cotton is matte with a visible weave, polyester is smoother with a slight sheen.</small>
               </label>
+              {garment === 'Pair' && (
+                <>
+                  <label>Trousers fabric
+                    <select value={pantFabric} onChange={e => setPantFabric(e.target.value)}>
+                      <option value="">Same as shirt</option>
+                      {FABRICS.map(f => <option key={f}>{f}</option>)}
+                    </select>
+                  </label>
+                  <label>Skirt fabric
+                    <select value={skirtFabric} onChange={e => setSkirtFabric(e.target.value)}>
+                      <option value="">Same as trousers</option>
+                      {FABRICS.map(f => <option key={f}>{f}</option>)}
+                    </select>
+                    <small className="ds-hint">The 3D surface look follows the shirt fabric. Each garment's fabric goes on the quote and the specification.</small>
+                  </label>
+                </>
+              )}
               {fspec ? (
                 <div className="ds-fabric" aria-live="polite">
                   <div className="ds-fabric-head">
@@ -624,7 +846,8 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 <>
                   <div className="ds-seg" role="group" aria-label="Which garment to colour" style={{ alignSelf: 'start' }}>
                     <button type="button" aria-pressed={part === 'shirt'} className={part === 'shirt' ? 'on' : ''} onClick={() => setPart('shirt')}>Shirt</button>
-                    <button type="button" aria-pressed={part === 'pant'} className={part === 'pant' ? 'on' : ''} onClick={() => setPart('pant')}>Pant and skirt</button>
+                    <button type="button" aria-pressed={part === 'pant'} className={part === 'pant' ? 'on' : ''} onClick={() => setPart('pant')}>Trousers</button>
+                    <button type="button" aria-pressed={part === 'skirt'} className={part === 'skirt' ? 'on' : ''} onClick={() => setPart('skirt')}>Skirt</button>
                   </div>
                   {part === 'shirt' ? (
                     <>
@@ -663,26 +886,26 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   ) : (
                     <>
                       <div className="ds-field">
-                        <span>Pant and skirt colour</span>
+                        <span>{isSkirt ? 'Skirt' : 'Trousers'} colour {isSkirt && <button type="button" className="ds-link-btn" onClick={() => { setSkirtColour(''); setSkirtTex(null); }}>Same as trousers</button>}</span>
                         <div className="ds-swatches">
                           {COLOURS.map(([n, c]) => (
                             <button key={n} type="button" title={n} aria-label={'Pant ' + n}
-                              className={pantColour === c && !pantTex ? 'sw on' : 'sw'} style={{ background: c }}
-                              onClick={() => { setPantColour(c); setPantTex(''); }} />
+                              className={bColour === c && !bTex ? 'sw on' : 'sw'} style={{ background: c }}
+                              onClick={() => { setBColour(c); setBTex(''); }} />
                           ))}
                           <label className="sw-pick" title="Pick any colour">
                             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z" /></svg>
-                            <input type="color" value={pantColour} aria-label="Pick any pant colour" onChange={e => { setPantColour(e.target.value); setPantTex(''); }} />
+                            <input type="color" value={bColour} aria-label="Pick any pant colour" onChange={e => { setBColour(e.target.value); setBTex(''); }} />
                           </label>
                         </div>
                       </div>
                       <div className="ds-field">
-                        <span>Pant and skirt textures{pantTex ? ': ' + (PANT_TEX.find(t => t[1] === pantTex) || ['', ''])[0] : ''}</span>
+                        <span>{isSkirt ? 'Skirt' : 'Trousers'} textures{bTex ? ': ' + (PANT_TEX.find(t => t[1] === bTex) || ['', ''])[0] : ''}</span>
                         <div className="ds-strip">
                           {PANT_TEX.map(([n, u]) => (
-                            <button key={n} type="button" title={n} aria-label={'Pant texture ' + n} aria-pressed={pantTex === u}
-                              className={pantTex === u ? 'sw sw-tex on' : 'sw sw-tex'}
-                              onClick={() => setPantTex(u)}>
+                            <button key={n} type="button" title={n} aria-label={'Pant texture ' + n} aria-pressed={bTex === u}
+                              className={bTex === u ? 'sw sw-tex on' : 'sw sw-tex'}
+                              onClick={() => setBTex(u)}>
                               <img src={u.replace('/textures/', '/textures/thumbs/')} alt="" loading="lazy" decoding="async" width="38" height="38" />
                             </button>
                           ))}
@@ -692,25 +915,60 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   )}
                 </>
               )}
+              {(() => {
+                const cur = curSel();
+                const box = c => c.tex ? <img src={c.tex.replace('/textures/', '/textures/thumbs/')} alt="" width="64" height="64" /> : <span style={{ background: c.colour }} />;
+                return (
+                  <div className="ds-field ds-fabinfo">
+                    <span>Selected: {cur.label}</span>
+                    <dl className="ds-fabdl"><div><dt>Name</dt><dd>{cur.name}</dd></div><div><dt>Code</dt><dd>{cur.code}</dd></div><div><dt>Pattern</dt><dd>{cur.pattern}</dd></div></dl>
+                    <div className="ds-actions" style={{ justifyContent: 'flex-start' }}>
+                      <button type="button" className="btn ghost" onClick={() => addCompare(cur)}>Add to compare</button>
+                      <Link className="btn ghost" to={swatchLink()}>Request physical swatch</Link>
+                    </div>
+                    {fabCmp.length > 0 && (
+                      <div className="ds-cmpfab" aria-label="Fabrics and colours side by side">
+                        {fabCmp.map(c => (
+                          <figure key={c.label}>
+                            <div className="ds-cmpbox">{box(c)}</div>
+                            <figcaption><strong>{c.who}</strong><br />{c.name}<br />Code {c.code}<br />{c.pattern}<br />
+                              <button type="button" className="ds-link-btn" onClick={() => setFabCmp(l => l.filter(x => x.label !== c.label))}>Remove</button></figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    )}
+                    <small className="ds-hint">Swatches are photos of our actual fabrics. Shades can differ slightly on screen, so ask for a physical swatch before you decide.</small>
+                  </div>
+                );
+              })()}
             </>
           )}
 
           {tab === 'logo' && (
             <>
-              <label>Logo (only a logo you are authorised to use)
-                <input type="file" accept="image/*" onChange={onLogo} />
-              </label>
+              <div className="ds-field">
+                <span>Logo (only a logo you are authorised to use)</span>
+                <div className={logoDrop ? 'ds-drop on' : 'ds-drop'} onDragOver={e => { e.preventDefault(); setLogoDrop(true); }} onDragLeave={() => setLogoDrop(false)}
+                  onDrop={e => { e.preventDefault(); setLogoDrop(false); acceptLogo(e.dataTransfer.files && e.dataTransfer.files[0], null); }}>
+                  <span>Drag and drop your logo here, or </span>
+                  <label className="ds-link-btn">choose a file<input type="file" accept="image/*" hidden onChange={onLogo} /></label>
+                  {logoName && logoUrl && <small className="ds-hint">Using: {logoName}</small>}
+                </div>
+                {!skipBranding
+                  ? <button type="button" className="ds-link-btn" onClick={() => { if (logoUrl) URL.revokeObjectURL(logoUrl); setLogoUrl(''); setLogoName(''); setDecoration('None'); setSkipBranding(true); }}>Skip branding (no logo)</button>
+                  : <p className="ds-hint">Branding is skipped: no logo or decoration. <button type="button" className="ds-link-btn" onClick={() => setSkipBranding(false)}>Add branding again</button></p>}
+              </div>
               {logoUrl && (
                 <div className="ds-field">
-                  <span>Logo position, size and angle{garment === 'Pair' ? (logoFor === 'girl' ? ': girls shirt' : ': boys shirt') : ''}</span>
+                  <span>Logo position, size and angle{garment === 'Pair' ? `: ${sideLabel(logoFor === 'girl' ? 'female' : 'male', ageGroup).toLowerCase()} shirt` : ''}</span>
                   {garment === 'Pair' && (
                     <div className="ds-logo-for">
                       <div className="ds-seg" role="group" aria-label="Which shirt to adjust">
-                        <button type="button" aria-pressed={logoFor === 'boy'} className={logoFor === 'boy' ? 'on' : ''} onClick={() => setLogoFor('boy')}>Boys shirt</button>
-                        <button type="button" aria-pressed={logoFor === 'girl'} className={logoFor === 'girl' ? 'on' : ''} onClick={() => setLogoFor('girl')}>Girls shirt</button>
+                        <button type="button" aria-pressed={logoFor === 'boy'} className={logoFor === 'boy' ? 'on' : ''} onClick={() => setLogoFor('boy')}>{sideLabel('male', ageGroup)} shirt</button>
+                        <button type="button" aria-pressed={logoFor === 'girl'} className={logoFor === 'girl' ? 'on' : ''} onClick={() => setLogoFor('girl')}>{sideLabel('female', ageGroup)} shirt</button>
                       </div>
                       <button type="button" className="ds-link-btn" onClick={() => logoFor === 'girl' ? setLogoPos(logoPosGirl) : setLogoPosGirl(logoPos)}>
-                        Copy to {logoFor === 'girl' ? 'boys' : 'girls'} shirt
+                        Copy to {sideLabel(logoFor === 'girl' ? 'male' : 'female', ageGroup).toLowerCase()} shirt
                       </button>
                     </div>
                   )}
@@ -725,7 +983,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                     <div className="ds-logo-side">
                       <div className="ds-pill" role="group" aria-label="Logo size">
                         <button type="button" title="Smaller" aria-label="Smaller logo" onClick={() => setEditPos(p => ({ ...p, size: Math.max(12, p.size - 4) }))}>−</button>
-                        <span>Size {editPos.size}</span>
+                        <span>Size {editPos.size} (about {toMm(editPos.size)} mm)</span>
                         <button type="button" title="Bigger" aria-label="Bigger logo" onClick={() => setEditPos(p => ({ ...p, size: Math.min(80, p.size + 4) }))}>+</button>
                       </div>
                       <div className="ds-pill" role="group" aria-label="Logo angle">
@@ -735,7 +993,21 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                       </div>
                     </div>
                   </div>
-                  <small className="ds-hint">In 3D the logo is printed onto the cloth and follows its curves.</small>
+                  <small className="ds-hint">In 3D the logo is printed onto the cloth and follows its curves. In 2D you can also drag the logo on the picture. Millimetre sizes are approximate and confirmed in the proof.</small>
+                </div>
+              )}
+              {logoUrl && !skipBranding && (
+                <div className="ds-field">
+                  <span>Placement</span>
+                  <label className="ds-inline">Where
+                    <select value={zone} onChange={e => { setZone(e.target.value); if (LOGO_PRESETS[e.target.value]) setEditPos(p => ({ ...p, ...LOGO_PRESETS[e.target.value] })); }}>
+                      {LOGO_ZONES.map(z => <option key={z}>{z}</option>)}
+                    </select>
+                  </label>
+                  <div className="ds-chips">
+                    {FRONT_ZONES.map(z => <button key={z} type="button" className={zone === z ? 'ds-chip on' : 'ds-chip'} onClick={() => { setZone(z); setEditPos(p => ({ ...p, ...LOGO_PRESETS[z] })); }}>{z.replace('Front: ', '')}</button>)}
+                  </div>
+                  {!FRONT_ZONES.includes(zone) && <small className="ds-hint">The picture shows front placements only. {zone} is recorded in the artwork proof, the quote and the specification.</small>}
                 </div>
               )}
               <label>Decoration
@@ -744,18 +1016,33 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 </select>
                 {logoUrl && <small className="ds-hint">Switch to 3D and zoom in to see the finish: raised threads for embroidery, matte ink for screen print, smooth gloss for heat transfer.</small>}
               </label>
+              {(logoUrl || skipBranding) && (
+                <div className="ds-field ds-proof">
+                  <span>Artwork proof</span>
+                  <p className={`ds-proof-status ${pst.kind}`} role="status">{pst.text}</p>
+                  <div className="ds-actions" style={{ justifyContent: 'flex-start' }}>
+                    <button type="button" className="btn ghost" onClick={makeProof}>{proofs.length ? `Create proof v${proofs.length + 1} (PDF)` : 'Create artwork proof (PDF)'}</button>
+                    {pst.kind === 'pending' && <button type="button" className="btn gold" onClick={approveProof}>Approve this artwork</button>}
+                  </div>
+                  {proofs.length > 0 && <ul className="ds-list">{proofs.map(x => <li key={x.v}><span>Proof v{x.v}<br /><small>{new Date(x.at).toLocaleString()} | {x.approvedAt ? 'Approved' : 'Not approved'}</small></span></li>)}</ul>}
+                  <small className="ds-hint">The proof lists the decoration method, placement and size. Change the logo, placement, size or method and the approval no longer applies.</small>
+                </div>
+              )}
             </>
           )}
 
           {tab === 'sizes' && garment === 'Pair' && (
             <>
-              <div className="ds-mode">
-                <button type="button" className={gender === 'male' ? 'btn gold' : 'btn ghost'} onClick={() => setGender('male')}>Male</button>
-                <button type="button" className={gender === 'female' ? 'btn gold' : 'btn ghost'} onClick={() => setGender('female')}>Female</button>
+              <div className="ds-seg" role="group" aria-label="Who is this for">
+                {AGE_GROUPS.map(([k, n]) => <button key={k} type="button" aria-pressed={ageGroup === k} className={ageGroup === k ? 'on' : ''} onClick={() => setAgeGroup(k)}>{n}</button>)}
               </div>
-              {[[gender === 'male' ? 'mShirt' : 'fShirt', 'Shirt'], [gender === 'male' ? 'mPant' : 'fSkirt', gender === 'male' ? 'Pant' : 'Skirt']].map(([key, label]) => (
+              <div className="ds-mode">
+                <button type="button" className={gender === 'male' ? 'btn gold' : 'btn ghost'} onClick={() => setGender('male')}>{sideLabel('male', ageGroup)}</button>
+                <button type="button" className={gender === 'female' ? 'btn gold' : 'btn ghost'} onClick={() => setGender('female')}>{sideLabel('female', ageGroup)}</button>
+              </div>
+              {[[gender === 'male' ? 'mShirt' : 'fShirt', 'Shirt'], [gender === 'male' ? 'mPant' : 'fSkirt', gender === 'male' ? 'Trousers' : 'Skirt']].map(([key, label]) => (
                 <div className="ds-field" key={key}>
-                  <span>{gender === 'male' ? 'Male' : 'Female'} {label} sizes (pieces: {Object.values(pq[key]).reduce((a, b) => a + (Number(b) || 0), 0)})</span>
+                  <span>{sideLabel(gender, ageGroup)} {label} sizes (pieces: {Object.values(pq[key]).reduce((a, b) => a + (Number(b) || 0), 0)})</span>
                   <div className="ds-sizes">
                     {SIZES.map(s => (
                       <label key={s}>{s}
@@ -766,8 +1053,26 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   </div>
                 </div>
               ))}
-              <p className="ds-note small"><strong>Total pieces: {total}</strong> (all four lists together)</p>
-              <SizeAdvisor />
+              {(() => {
+                const t = k => Object.values(pq[k]).reduce((a, b) => a + (Number(b) || 0), 0);
+                const bs = Math.min(t('mShirt'), t('mPant')); const gs = Math.min(t('fShirt'), t('fSkirt'));
+                return (
+                  <div className="ds-counts">
+                    <table className="size-table"><thead><tr><th>Piece</th><th>Pieces</th></tr></thead><tbody>
+                      <tr><td>{sideLabel('male', ageGroup)} shirts</td><td>{t('mShirt')}</td></tr>
+                      <tr><td>{sideLabel('male', ageGroup)} trousers</td><td>{t('mPant')}</td></tr>
+                      <tr><td>{sideLabel('female', ageGroup)} shirts</td><td>{t('fShirt')}</td></tr>
+                      <tr><td>{sideLabel('female', ageGroup)} skirts</td><td>{t('fSkirt')}</td></tr>
+                    </tbody></table>
+                    <p className="ds-note small"><strong>Complete sets: {bs + gs}</strong> ({sideLabel('male', ageGroup)} {bs}, {sideLabel('female', ageGroup)} {gs}). <strong>Total pieces: {total}</strong>.</p>
+                    {(t('mShirt') !== t('mPant') || t('fShirt') !== t('fSkirt')) && <p className="ds-hint">Shirt and bottom counts differ, so some pieces are not part of a complete set.</p>}
+                  </div>
+                );
+              })()}
+              {industry === 'schools' && <button type="button" className="btn ghost" onClick={sampleSet}>Add a sample size set (1 piece of every size, for fitting)</button>}
+              <SizeCharts ageGroup={ageGroup} garment="Pair" open={industry === 'schools'} />
+              <SizeImport pair onApply={q => { setPq(q); setMsg('Sizes imported.'); }} />
+              <details><summary>Optional: estimate a size from a photo</summary><SizeAdvisor /></details>
             </>
           )}
           {tab === 'sizes' && garment !== 'Pair' && (
@@ -783,9 +1088,20 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   ))}
                 </div>
               </div>
-              <SizeAdvisor />
+              <p className="ds-hint">Pieces: {garment === 'Pair' ? total : total}</p>
+              {industry === 'schools' && <button type="button" className="btn ghost" onClick={sampleSet}>Add a sample size set (1 piece of every size, for fitting)</button>}
+              <SizeCharts ageGroup={ageGroup} garment={garment} open={industry === 'schools'} />
+              <SizeImport pair={false} onApply={q => { setQty(q); setMsg('Sizes imported.'); }} />
+              <details><summary>Optional: estimate a size from a photo</summary><SizeAdvisor /></details>
             </>
           )}
+
+          <div className="ds-nav">
+            <button type="button" className="btn ghost" disabled={stepIdx <= 0} onClick={() => setTab(STEPS[stepIdx - 1])}>Back</button>
+            <button type="button" className="btn ghost" onClick={saveDraft}>Save draft</button>
+            <button type="button" className="btn gold" disabled={stepIdx >= 3} onClick={() => setTab(STEPS[stepIdx + 1])}>{stepIdx >= 3 ? 'Last step' : `Next: ${STEP_NAMES[stepIdx + 1]}`}</button>
+          </div>
+          {draftMsg && <p className="ds-note small" role="status">{draftMsg}</p>}
         </div>
 
         <div className="ds-preview ds-panel">
@@ -800,17 +1116,18 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               {threeOn && <button type="button" aria-pressed={mode === '3d'} className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D</button>}
             </div>
           </div>
+          <p className="ds-note small ds-concept"><strong>Conceptual preview only.</strong> Not a manufacturing-ready pattern.</p>
           {threeOn && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} />
+              <Garment3D skirtColour={skirtColour} skirtTex={skirtTex} garment={garment} colour={colour} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} />
                         </Suspense></Boundary>
           ) : garment === 'Pair' ? (
             <svg viewBox={PAIR_VIEWBOX} role="img" className="ds-pair-svg"
               aria-label={`Conceptual preview of the school set: ${sleeve.toLowerCase()} sleeve shirt with trousers for boys and a skirt for girls`}>
-              <PairArt shirtColour={shirtColour} shirtPattern={shirtPattern} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} sleeve={sleeve} panels={panels} />
+              <PairArt skirtColour={skirtColour} skirtTex={skirtTex} shirtColour={shirtColour} shirtPattern={shirtPattern} shirtTex={shirtTex} pantColour={pantColour} pantTex={pantTex} sleeve={sleeve} panels={panels} />
               {logoUrl && logoOk !== 'bad' && [['boy', logoPos], ['girl', logoPosGirl || logoPos]].map(([side, p]) => (
                 <g key={side} transform={`translate(${SHIRT_AT[side].x} ${SHIRT_AT[side].y}) scale(${SHIRT_AT[side].s})`}>
-                  <image href={logoUrl} x={lx + p.dx} y={ly + p.dy} width={p.size} height={p.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
+                  <image {...logoDrag(side)} href={logoUrl} x={lx + p.dx} y={ly + p.dy} width={p.size} height={p.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
                     transform={`rotate(${p.rot || 0} ${lx + p.dx + p.size / 2} ${ly + p.dy + p.size / 2})`} />
                 </g>
               ))}
@@ -819,7 +1136,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
             <svg viewBox="0 0 200 220" role="img" aria-label={`Conceptual preview of a ${colourName} ${garment}`}>
               <GarmentArt garment={garment} colour={colour} stroke={strokeColour} pattern={pattern} />
               {logoUrl && logoOk !== 'bad' && (
-                <image href={logoUrl} x={lx + logoPos.dx} y={ly + logoPos.dy} width={logoPos.size} height={logoPos.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
+                <image {...logoDrag('boy')} href={logoUrl} x={lx + logoPos.dx} y={ly + logoPos.dy} width={logoPos.size} height={logoPos.size} preserveAspectRatio="xMidYMid meet" onError={() => setLogoOk('bad')}
                   transform={`rotate(${logoPos.rot || 0} ${lx + logoPos.dx + logoPos.size / 2} ${ly + logoPos.dy + logoPos.size / 2})`} />
               )}
             </svg>
@@ -839,24 +1156,37 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
 
           <div className="ds-actions">
             <button type="button" className="btn ghost" onClick={addToOrder}>Add this garment to order</button>
-            <Link to="/quote?design=1" onClick={rememberDesign} className="btn gold">Request review and quotation</Link>
+            {primary
+              ? <button type="button" className="btn gold" onClick={primary.act}>{primary.label}</button>
+              : <Link to="/quote?design=1" onClick={rememberDesign} className="btn gold">Request review and quotation</Link>}
+            {!primary && <Link to="/quote?design=1&samples=1" onClick={rememberDesign} className="btn ghost">Request a sample</Link>}
           </div>
+          <ol className="ds-progress" aria-label="Progress">
+            {['Style', 'Colour', 'Logo', 'Sizes', 'Review', 'Quote'].map((n, i) => {
+              const at = stepIdx < 3 ? stepIdx : (total < 1 ? 3 : (reviewed ? 5 : 4));
+              return <li key={n} className={i < at ? 'done' : i === at ? 'now' : ''}>{n}</li>;
+            })}
+          </ol>
+          <p className="ds-note small">Requesting a quotation sends this design to our team. We confirm fabric and colour, and send a physical sample for your approval, before production starts.</p>
+          {!skipBranding && logoUrl && pst.kind !== 'approved' && <p className="ds-hint" role="note">Artwork: {pst.text} You can still request a quotation; approval is needed before production.</p>}
           {msg && !user && <p className="ds-note small" role="status">{msg}</p>}
 
-          <details>
+          <details open={summaryOpen} onToggle={e => setSummaryOpen(e.currentTarget.open)}>
             <summary>Design summary</summary>
             <ul className="ds-summary">
-              <li>Garment: {garment} ({colourName})</li>
-              <li>Fabric: {fabric}</li>
+              <li>Revision: Rev {rev}</li>
+              <li>Garment: {gLabel(garment)} ({colourName})</li>
+              <li>Fabric: {fabricLine}</li>
               <li>Pattern: {pattern}</li>
               {shirtStyleLines().map(l => <li key={l}>{l}</li>)}
               <li>Decoration: {decoration}</li>
-              <li>Logo: {logoUrl ? 'added' : 'none'}</li>
+              <li>Branding: {brandLine}</li>
+              <li>Pieces: {total}{garment === 'Pair' ? ` (${Object.values(pq.mShirt).reduce((a, b) => a + b, 0) + Object.values(pq.fShirt).reduce((a, b) => a + b, 0)} shirts, ${Object.values(pq.mPant).reduce((a, b) => a + b, 0)} trousers, ${Object.values(pq.fSkirt).reduce((a, b) => a + b, 0)} skirts)` : ''}</li>
             </ul>
           </details>
 
           <details>
-            <summary>Tech pack (PDF)</summary>
+            <summary>Design specification (PDF)</summary>
             <div className="ds-save">
               {[['gsm', 'Fabric GSM'], ['composition', 'Composition'], ['width', 'Fabric width'], ['finish', 'Finish'], ['chest', 'Chest (inches)'], ['length', 'Length (inches)'], ['sleeve', 'Sleeve (inches)']].map(([k, n]) => (
                 <label key={k}>{n}
@@ -866,7 +1196,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               <label>Construction notes
                 <textarea rows="3" maxLength={500} value={spec.notes} onChange={e => setSpec({ ...spec, notes: e.target.value })} />
               </label>
-              <button type="button" className="btn ghost" onClick={makeTechPack}>Download tech pack (this design)</button>
+              <button type="button" className="btn ghost" onClick={makeTechPack}>Download design specification (this design)</button>
               <p className="ds-note small">Switch to 3D first to include the 3D preview. Logo is included if you uploaded one. Empty fields are left out.</p>
             </div>
           </details>
@@ -878,7 +1208,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 {orderLines.map(l => (
                   <li key={l.id}>
                     <span>
-                      <strong>{l.garment}</strong> ({l.colourName}, {l.pattern}) x {l.total}
+                      <strong>{gLabel(l.garment)}</strong> ({l.colourName}, {l.pattern}) x {l.total}
                       <br /><small>{SIZES.filter(s => l.sizes[s] > 0).map(s => `${s}: ${l.sizes[s]}`).join(', ')}</small>
                       {l.unitNet > 0 && <><br /><small>₹{l.unitNet.toLocaleString('en-IN')} per piece{l.discount > 0 ? ` (${Math.round(l.discount * 100)}% bulk discount)` : ''}</small></>}
                     </span>
@@ -911,6 +1241,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 </label>
                 <button type="button" className="btn ghost" disabled={saving} onClick={save}>{saving ? 'Saving...' : editId ? 'Update design' : 'Save design'}</button>
                 {editId && <button type="button" className="btn ghost" onClick={newDesign}>Start a new design</button>}
+                {dname.trim() && <button type="button" className="btn ghost" disabled={saving} onClick={saveVariant}>Save as a new variant</button>}
                 {msg && <p className="ds-note small" role="status">{msg}</p>}
                 {editId && versions.length > 0 && (
                   <>
@@ -936,7 +1267,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                             <tbody>
                               {[
                                 ['Name', d => d.name],
-                                ['Garment', d => d.garment],
+                                ['Garment', d => gLabel(d.garment)],
                                 ['Fabric', d => d.fabric],
                                 ['Pattern', d => d.pattern],
                                 ['Decoration', d => d.decoration],
@@ -976,9 +1307,10 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                     <ul className="ds-list">
                       {designs.map(d => (
                         <li key={d.id}>
-                          <span><strong>{d.name}</strong><br /><small>{d.garment} | {d.industry}</small></span>
+                          <span><strong>{d.name}</strong><br /><small>{gLabel(d.garment)} | {d.industry}</small></span>
                           <span className="rfq-actions">
                             <button type="button" className="btn ghost" onClick={() => openDesign(d)}>Open</button>
+                            <button type="button" className="btn ghost" onClick={() => duplicateDesign(d)}>Duplicate</button>
                             <button type="button" className="btn ghost" onClick={() => setCmp(c => c.find(x => x.id === d.id) ? c.filter(x => x.id !== d.id) : [...c, d].slice(-2))}>{cmp.find(x => x.id === d.id) ? 'Selected' : 'Compare'}</button>
                             <button type="button" className="btn ghost" onClick={() => downloadTechPack(d, (INDUSTRIES.find(i => i.slug === d.industry) || {}).name, { fabricSpec: fabricSpec(d.fabric, fabricOwn) }).catch(() => setMsg('Could not create the tech pack.'))}>Tech pack</button>
                             <button type="button" className="btn ghost" onClick={() => removeDesign(d)}>Delete</button>
