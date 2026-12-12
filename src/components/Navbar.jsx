@@ -98,6 +98,7 @@ export default function Navbar() {
             <div className="me-panel" role="menu">
               <Link role="menuitem" to={['sales', 'super_admin'].includes(role) ? '/admin/dashboard' : '/dashboard'}>Dashboard</Link>
               <Link role="menuitem" to="/my-requests">My requests</Link>
+              <Link role="menuitem" to="/my-dashboard">My dashboard</Link>
               <Link role="menuitem" to="/my-requests?view=approvals">Samples &amp; approvals</Link>
               <Link role="menuitem" to="/design-studio">Saved designs</Link>
               <Link role="menuitem" to="/account">Account</Link>

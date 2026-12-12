@@ -542,7 +542,7 @@ export default function DesignStudio() {
       ? [...document.querySelectorAll('.g3d canvas')].slice(0, 2).map(snapshot).filter(Boolean)
       : [];
     const d = { name: dname.trim() || 'Current design', industry, garment, fabric, colour, decoration, pattern, sizes: qty, extra: { ...designExtra(), pairQty: pq, meas } };
-    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews, mats, meas }).catch(() => setMsg('Could not create the tech pack.'));
+    downloadTechPack(d, (INDUSTRIES.find(i => i.slug === industry) || {}).name, { spec, fabricSpec: fspec, logoUrl: logoOk !== 'bad' ? logoUrl : '', previews, mats, meas, meta: specMeta() }).catch(() => setMsg('Could not create the tech pack.'));
   };
   const uid = user?.id;
 
@@ -550,6 +550,7 @@ export default function DesignStudio() {
   const designExtra = () => ({
     shirtColour, shirtTex, pantColour, pantTex,
     patternFile, panels, style: { collar: collarStyle, sleeve, pocket, button: buttonColour, shirtPattern, patternSize, patternColour, buttonStyle, zipStyle, zipColour, boysBottom, girlsBottom, tieOn, tieColour, tiePattern, tieStripe, scrubNeck: scrubNeckColour, gownNeck: gownNeckColour, labNeck: labNeckColour, chefNeck: chefNeckColour, coverNeck: coverNeckColour, salonNeck: salonNeckColour, hvTrim: hvTrimColour, tsPant: tsPantColour, tsDesign, tsColour2, tsColour3, shDesign, shColour2, shColour3 },
+    skirtColour, skirtTex, pantFabric, skirtFabric, ageGroup, zone, skipBranding, proofs: proofs.slice(-10),
   });
   const loadExtra = e => {
     if (e.shirtColour) setShirtColour(e.shirtColour);
@@ -1057,6 +1058,8 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
     if (logoUrl) URL.revokeObjectURL(logoUrl);
     setLogoOk(true);
     setLogoUrl(URL.createObjectURL(f));
+    setLogoName(f.name);
+    setSkipBranding(false);
     setMsg('');
 }
   function onLogo(e) { acceptLogo(e.target.files && e.target.files[0], e.target); }
@@ -1138,6 +1141,13 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
         )}
         {threeOn && <button type="button" className="btn ghost" onClick={() => setPicked(false)}>Change garment</button>}
         <p className="ds-note"><strong>Conceptual preview only.</strong> This is not a manufacturing-ready pattern. Our team reviews every design before quoting. Fabric options are to be confirmed by the company.</p>
+        {draft && !draftMsg && !params.get('share') && !params.get('product') && (
+          <div className="ds-from" role="note">
+            You have a saved draft from {new Date(draft.at).toLocaleString()}.{' '}
+            <button type="button" className="btn gold" onClick={resumeDraft}>Resume draft</button>{' '}
+            <button type="button" className="btn ghost" onClick={discardDraft}>Discard</button>
+          </div>
+        )}
       </div>
 
       <div className="ds-grid">
@@ -1152,6 +1162,12 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
 
           {tab === 'style' && (
             <>
+              <div className="ds-field ds-templates">
+                <span>Start from a template</span>
+                <div className="ds-chips">
+                  {TEMPLATES.map(t => <button key={t.id} type="button" className="ds-chip" title={t.note} onClick={() => applyTemplate(t)}>{t.group}: {t.name}</button>)}
+                </div>
+              </div>
               <div className="ds-field">
                 <span>Describe your uniform (AI)</span>
                 <textarea rows="2" maxLength={300} value={aiText} onChange={e => setAiText(e.target.value)} placeholder="e.g. navy football jersey with white side panels and red trim" />
@@ -1181,7 +1197,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
               </label>
               <label>Garment
                 <select value={garment} onChange={e => changeGarment(e.target.value)}>
-                  {GARMENTS.filter(g => !hiddenG.includes(g) || g === garment).map(g => <option key={g}>{g}</option>)}
+                  {GARMENTS.filter(g => !hiddenG.includes(g) || g === garment).map(g => <option key={g} value={g}>{gLabel(g)}</option>)}
                 </select>
               </label>
               {garment === 'Pair' && <p className="ds-hint ds-pieces"><strong>Uniform set includes:</strong> {SET_PIECES}</p>}
@@ -1191,6 +1207,22 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                 </select>
                 <small className="ds-hint">In 3D, the fabric changes how the cloth surface looks: cotton is matte with a visible weave, polyester is smoother with a slight sheen.</small>
               </label>
+              {garment === 'Pair' && (
+                <>
+                  <label>Trousers fabric
+                    <select value={pantFabric} onChange={e => setPantFabric(e.target.value)}>
+                      <option value="">Same as shirt</option>
+                      {FABRICS.map(f => <option key={f}>{f}</option>)}
+                    </select>
+                  </label>
+                  <label>Skirt fabric
+                    <select value={skirtFabric} onChange={e => setSkirtFabric(e.target.value)}>
+                      <option value="">Same as trousers</option>
+                      {FABRICS.map(f => <option key={f}>{f}</option>)}
+                    </select>
+                  </label>
+                </>
+              )}
               {(() => {
                 const st = parseFloat(String((fabricOwn && fabricOwn[fabric] && fabricOwn[fabric].stock) || '').replace(/[^0-9.]/g, ''));
                 if (Number.isNaN(st)) return null;
@@ -2175,7 +2207,14 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   </div>
                 </div>
               ))}
-              <p className="ds-note small"><strong>Total pieces: {total}</strong> (all four lists together)</p>
+              {(() => {
+                const t = k => Object.values(pq[k]).reduce((a, b) => a + (Number(b) || 0), 0);
+                const bs = Math.min(t('mShirt'), t('mPant')), gs = Math.min(t('fShirt'), t('fSkirt'));
+                return <p className="ds-note small"><strong>Complete sets: {bs + gs}</strong> ({sideLabel('male', ageGroup)} {bs}, {sideLabel('female', ageGroup)} {gs}). <strong>Total pieces: {total}</strong>.</p>;
+              })()}
+              {industry === 'schools' && <button type="button" className="btn ghost" onClick={sampleSet}>Add a sample size set (1 piece of every size, for fitting)</button>}
+              <SizeCharts ageGroup={ageGroup} garment="Pair" open={industry === 'schools'} />
+              <SizeImport pair onApply={q => { setPq(q); setMsg('Sizes imported.'); }} />
               <Measurements value={meas} onChange={setMeas} />
               <SizeAdvisor />
             </>
@@ -2193,6 +2232,9 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
                   ))}
                 </div>
               </div>
+              {industry === 'schools' && <button type="button" className="btn ghost" onClick={sampleSet}>Add a sample size set (1 piece of every size, for fitting)</button>}
+              <SizeCharts ageGroup={ageGroup} garment={garment} open={industry === 'schools'} />
+              <SizeImport pair={false} onApply={q => { setQty(q); setMsg('Sizes imported.'); }} />
               <Measurements value={meas} onChange={setMeas} />
               <SizeAdvisor />
             </>
@@ -2226,7 +2268,7 @@ const orderSum = orderLines.reduce((a, l) => a + l.lineTotal, 0);
           </div>
           {threeOn && !no3d && mode === '3d' ? (
           <Boundary onFail={() => setMode('2d')}><Suspense fallback={<div className="g3d-loading" role="status"><span className="g3d-spin" aria-hidden="true" />Loading 3D preview…</div>}>
-              <Garment3D garment={garment} colour={colour} design={garment === 'Polo shirt' ? poloDesign : jerseyDesign} design2={garment === 'Polo shirt' ? poloColour2 : jerseyColour2} design3={garment === 'Polo shirt' ? poloColour3 : jerseyColour3} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, house: { pocket: housePocket, pocketSize: housePocketSize, pocketShape: housePocketShape, pocketColour: housePocketColour }, nurse: { pocket: nursePocket, pocketSize: nursePocketSize, pocketShape: nursePocketShape, pocketColour: nursePocketColour, buttons: nurseButtons, buttonSize: nurseButtonSize, buttonShape: nurseButtonShape, buttonColour: nurseButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
+              <Garment3D skirtColour={skirtColour} skirtTex={skirtTex} garment={garment} colour={colour} design={garment === 'Polo shirt' ? poloDesign : jerseyDesign} design2={garment === 'Polo shirt' ? poloColour2 : jerseyColour2} design3={garment === 'Polo shirt' ? poloColour3 : jerseyColour3} pattern={pattern} fabric={fabric} logoUrl={logoOk !== 'bad' ? logoUrl : ''} logoPos={logoPos} logoPosGirl={logoPosGirl} decoration={decoration} shirtPanels={panels} sleeve={sleeve} shirtColour={shirtColour} shirtPattern={shirtPattern} pantColour={pantColour} shirtTex={shirtTex} pantTex={pantTex} pocket={pocket} buttonColour={buttonColour} buttonStyle={buttonStyle} zipStyle={zipStyle} zipColour={zipColour} patternSize={patternSize} patternColour={patternColour} shorts={boysBottom === 'Shorts'} girlsBottom={girlsBottom} only={view2d} apronPocket={apronPocket} apronPocketShape={apronPocketShape} apronPocketColour={apronPocketColour} parts={{ lab: { pocket: labPocket, pocketSize: labPocketSize, pocketShape: labPocketShape, pocketColour: labPocketColour, buttons: labButtons, buttonSize: labButtonSize, buttonShape: labButtonShape, buttonColour: labButtonColour }, house: { pocket: housePocket, pocketSize: housePocketSize, pocketShape: housePocketShape, pocketColour: housePocketColour }, nurse: { pocket: nursePocket, pocketSize: nursePocketSize, pocketShape: nursePocketShape, pocketColour: nursePocketColour, buttons: nurseButtons, buttonSize: nurseButtonSize, buttonShape: nurseButtonShape, buttonColour: nurseButtonColour }, chef: { pocket: chefPocket, pocketSize: chefPocketSize, pocketShape: chefPocketShape, pocketColour: chefPocketColour, buttons: chefButtons, buttonSize: chefButtonSize, buttonShape: chefButtonShape, buttonColour: chefButtonColour } }} tie={tieOn} tieColour={tieColour} tiePattern={tiePattern} tieStripe={tieStripe} />
                         </Suspense></Boundary>
           ) : garment === 'Pair' ? (
             <svg viewBox={PAIR_VIEWBOX} role="img" className="ds-pair-svg"

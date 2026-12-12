@@ -1648,7 +1648,7 @@ function KeepInRoom({ controls }) {
   return null;
 }
 
-const VIEWS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side']];
+const VIEWS = [['front', 'Front'], ['back', 'Back'], ['side', 'Side'], ['close', 'Close-up']];
 
 // Front / Back / Side switch that sits on top of the 3D preview.
 function ViewSwitch({ view, setView }) {
@@ -1853,7 +1853,7 @@ export default function Garment3D({ parts = null, garment = 'Shirt', colour, pat
                 <MiniCanvas view={view} fabric={fabric} label={girlsBottom === 'Trousers' ? 'Girls: shirt and trousers' : girlsBottom === 'Pinafore' ? 'Girls: shirt and pinafore' : 'Girls: shirt and skirt'} hide={only === 'boy'}>
                   <group scale={1.75} position={[0, 0.306, 0]}>
                     <GirlShirtGlb url="/models/girl-shirt/test-a.glb" colour={shirtColour} height={0.78} y={0.12} wide={0.75} />
-                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v3.glb" colour={pantColour} repeat={3} height={1.0} y={-0.06} wide={1.2} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={pantTex} /></group>}
+                    {girlsBottom === 'Pinafore' ? <SetPart url="/models/pinafore/pinafore_v3.glb" colour={pantColour} repeat={3} height={1.0} y={-0.06} wide={1.2} texUrl={pantTex} /> : girlsBottom === 'Trousers' ? <SetPart url="/models/school-pant/pant-school.glb" colour={pantColour} repeat={3} height={0.90} y={-0.45} wide={1.08} texUrl={pantTex} /> : <group position={[0.015, 0, 0]}><SetPart url="/models/skirt/skirt.glb" colour={skirtColour || pantColour} repeat={3} height={0.72} y={-0.15} wide={1.20} texUrl={skirtTex === null ? pantTex : skirtTex} /></group>}
                   </group>
                   {logo(girl)}
                 </MiniCanvas>
