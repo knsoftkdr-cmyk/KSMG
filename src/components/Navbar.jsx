@@ -8,12 +8,13 @@ import { useFeatures } from '../services/features.js';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { user, role } = useAuth();
+  const { user, role, signOut } = useAuth();
+  const [me, setMe] = useState(false);
   const { on: { classic: studioOn } } = useFeatures();
   const [mega, setMega] = useState(false);
   const [megaP, setMegaP] = useState(false);
   
-  const close = () => { setOpen(false); setMega(false); setMegaP(false); };
+  const close = () => { setOpen(false); setMega(false); setMegaP(false); setMe(false); };
   const navigate = useNavigate();
   const location = useLocation();
   const goIndustries = (e) => {
@@ -91,9 +92,19 @@ export default function Navbar() {
             </div>
           </details>
         )}
-        {user && <NavLink to="/my-dashboard">My dashboard</NavLink>}
-        {user && <NavLink to="/my-requests">My requests</NavLink>}
-        <NavLink to="/login">{user ? 'Account' : 'Log in'}</NavLink>
+        {user ? (
+          <div className={me ? 'me-menu open' : 'me-menu'}>
+            <button type="button" className="me-toggle" aria-expanded={me} aria-haspopup="true" onClick={e => { e.stopPropagation(); setMe(!me); }}>My KSMG ▾</button>
+            <div className="me-panel" role="menu">
+              <Link role="menuitem" to={['sales', 'super_admin'].includes(role) ? '/admin/dashboard' : '/dashboard'}>Dashboard</Link>
+              <Link role="menuitem" to="/my-requests">My requests</Link>
+              <Link role="menuitem" to="/my-requests?view=approvals">Samples &amp; approvals</Link>
+              <Link role="menuitem" to="/design-studio">Saved designs</Link>
+              <Link role="menuitem" to="/account">Account</Link>
+              <button type="button" role="menuitem" onClick={() => { close(); signOut(); navigate('/'); }}>Sign out</button>
+            </div>
+          </div>
+        ) : <NavLink to="/login">Sign in</NavLink>}
         <Link to="/quote" className="btn gold">Request a quote</Link>
         <Settings />
       </nav>

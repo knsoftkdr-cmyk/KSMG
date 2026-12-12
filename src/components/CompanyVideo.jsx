@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 
 // Real walkthrough of the KSMG production unit. Plays muted while on screen, pauses when scrolled away.
 export default function CompanyVideo() {
@@ -37,6 +38,7 @@ export default function CompanyVideo() {
           <li><strong>Quality check</strong><span>Every piece is checked for measurements, seams, buttons and finish before it moves on.</span></li>
           <li><strong>Pressing and packing</strong><span>Garments are pressed, folded and packed size-wise, ready for distribution to students or staff.</span></li>
         </ol>
+        <p><Link className="btn gold" to="/school-programme">Plan your School Uniform Programme 2027–28</Link></p>
         <ul className="cv-points">
           <li>Custom logos, colours and designs for your institution</li>
           <li>Size sets for every age group and body type</li>

@@ -10,4 +10,6 @@ export const COMPANY = {
   email: '',
   whatsapp: '',
   hours: '',
+  // Only fill this in once the sales team has agreed it can meet it, e.g. 'within 2 working days'. Empty = not shown.
+  responseWindow: '',
 };

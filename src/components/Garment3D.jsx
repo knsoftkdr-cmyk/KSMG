@@ -1134,27 +1134,63 @@ function installShader(mat, { tri, panel, cut = null, triScale = 1 / TRI_TILE })
 // Long sleeves for the half-sleeve school shirt: a tapered sleeve from the
 // short-sleeve opening down to the wrist, finished with a cuff.
 // Values are in the shirt model's own space (see SHIRT_PANEL_GLSL).
+// Measured from both school shirt models (model space, about -0.5..0.5 high): the
+// shoulder seam meets the sleeve near x 0.26, y 0.40; the armhole runs down to y 0.03
+// and spans z -0.13..0.05. With long sleeves the model's own short sleeve is hidden
+// (uHideSleeve) and this sleeve starts at the shoulder seam, so there is no step or
+// bulge where the short sleeve used to end.
+const SLEEVE_PATH = [[0.245, 0.325, -0.046], [0.286, 0.29, -0.046], [0.314, 0.17, -0.046], [0.336, 0.01, -0.044], [0.354, -0.16, -0.040], [0.364, -0.32, -0.036]];
+// Radius along the path (0 = shoulder, 1 = wrist): rounded shoulder cap, upper arm, taper to the wrist.
+const SLEEVE_RADIUS = [[0, 0.05], [0.08, 0.062], [0.2, 0.069], [0.45, 0.065], [0.75, 0.058], [1, 0.054]];
+// Front-to-back depth relative to the radius: deep enough at the top to close the armhole.
+const SLEEVE_DEPTH = [[0, 1.3], [0.25, 1.15], [0.6, 0.98], [1, 0.92]];
+const lerpTable = (tbl, t) => {
+  for (let i = 1; i < tbl.length; i++) {
+    if (t <= tbl[i][0]) { const [t0, a] = tbl[i - 1], [t1, b] = tbl[i]; return a + (b - a) * ((t - t0) / (t1 - t0)); }
+  }
+  return tbl[tbl.length - 1][1];
+};
+
+function sleeveGeometry(side) {
+  const curve = new THREE.CatmullRomCurve3(SLEEVE_PATH.map(([x, y, z]) => new THREE.Vector3(x * side, y, z)));
+  const T = 48, R = 32;
+  const geo = new THREE.TubeGeometry(curve, T, 1, R, false);
+  // TubeGeometry has one radius; rescale each ring around the path for the taper.
+  // The cross-section is a little flatter front to back, like a real sleeve.
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= T; i++) {
+    const t = i / T;
+    const c = curve.getPointAt(t);
+    const r = lerpTable(SLEEVE_RADIUS, t);
+    const dz = lerpTable(SLEEVE_DEPTH, t);
+    for (let j = 0; j <= R; j++) {
+      const k = i * (R + 1) + j;
+      v.fromBufferAttribute(pos, k).sub(c);
+      v.x *= r; v.y *= r; v.z *= r * dz;
+      pos.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
+    }
+  }
+  geo.computeVertexNormals();
+  return { geo, curve };
+}
+
 function addFullSleeves(mesh) {
-  const L = 0.46;
   const made = [];
   [1, -1].forEach(side => {
-    const dir = new THREE.Vector3(0.12 * side, -1, 0).normalize();
-    // Starts a little inside the short sleeve so the join is hidden under its hem.
-    const start = new THREE.Vector3(0.318 * side, 0.13, -0.046);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
-    const sleeve = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.05, L, 32, 6, true),
-      new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide })
-    );
-    sleeve.position.copy(start).addScaledVector(dir, L / 2);
-    sleeve.quaternion.copy(q);
+    const { geo, curve } = sleeveGeometry(side);
+    const sleeve = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }));
     sleeve.userData.part = 'sleeve';
+    // Buttoned cuff band at the wrist, following the sleeve's direction there.
+    const end = curve.getPointAt(1);
+    const dir = curve.getTangentAt(1);
     const cuff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.053, 0.065, 32, 1, false),
+      new THREE.CylinderGeometry(0.0565, 0.055, 0.07, 32, 1, false),
       new THREE.MeshStandardMaterial({ roughness: 0.9 })
     );
-    cuff.position.copy(start).addScaledVector(dir, L - 0.02);
-    cuff.quaternion.copy(q);
+    cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+    cuff.scale.set(1, 1, 0.94);
+    cuff.position.copy(end).addScaledVector(dir, -0.03);
     cuff.userData.part = 'cuff';
     mesh.add(sleeve, cuff);
     made.push(sleeve, cuff);
@@ -1584,7 +1620,7 @@ function PatternAll({ on, pattern, colour, patternSize = 'Medium', patternColour
 function CameraRig({ view, controls, dist = 6 }) {
   const { camera } = useThree();
   useEffect(() => {
-    const pos = view === 'back' ? [0, 0.3, -dist] : view === 'side' ? [dist, 0.3, 0] : [0, 0.3, dist];
+    const pos = view === 'back' ? [0, 0.3, -dist] : view === 'side' ? [dist, 0.3, 0] : view === 'close' ? [0, 0.45, dist * 0.45] : [0, 0.3, dist];
     camera.position.set(...pos);
     camera.lookAt(0, 0, 0);
     if (controls.current) controls.current.update();
@@ -1786,7 +1822,7 @@ function TieModel({ colour }) {
   );
 }
 
-export default function Garment3D({ parts = null, garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', design = 'Plain', design2 = '#ffffff', design3 = '#c62828', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0' }) {
+export default function Garment3D({ parts = null, garment = 'Shirt', colour, pattern = 'Plain', fabric = 'Cotton', logoUrl = '', logoPos = { dx: 0, dy: 0, size: 32, rot: 0 }, logoPosGirl = null, decoration = 'None', shirtPanels = null, sleeve = 'Half', shirtColour = '#ffffff', shirtPattern = 'Plain', pantColour = '#5a5f6b', shirtTex = '', pantTex = '', pocket = 'Pointed', buttonColour = '#f4f1e8', buttonStyle = 'Round-Medium', zipStyle = 'None', zipColour = '#222222', patternSize = 'Medium', patternColour = '#ffffff', shorts = false, girlsBottom = 'Pinafore', only = '', apronPocket = 'One', apronPocketShape = 'Square', apronPocketColour = '', design = 'Plain', design2 = '#ffffff', design3 = '#c62828', tie = false, tieColour = '#7a1f2b', tiePattern = 'Stripes', tieStripe = '#e8dcc0', skirtColour = '', skirtTex = null }) {
   const [view, setView] = useState('front');
   const [move, setMove] = useState(false);
   const controls = useRef();

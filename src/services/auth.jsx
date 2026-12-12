@@ -31,7 +31,14 @@ export function AuthProvider({ children }) {
       email, password, options: { data: { full_name: fullName } },
     }),
     signOut: () => supabase.auth.signOut(),
+    resetPassword: email => supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` }),
     updatePassword: password => supabase.auth.updateUser({ password }),
+    updateProfileData: data => supabase.auth.updateUser({ data }),
+    // Google: sign in, or (when already signed in) connect Google to this same KSMG account.
+    signInWithGoogle: next => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/login${next ? `?next=${encodeURIComponent(next)}` : ''}` } }),
+    linkGoogle: () => supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: `${window.location.origin}/account` } }),
+    listIdentities: () => supabase.auth.getUserIdentities(),
+    unlinkIdentity: identity => supabase.auth.unlinkIdentity(identity),
   };
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

@@ -101,13 +101,29 @@ export async function myRequests() {
 
 export async function listPosFor(enquiryId) {
   const { data, error } = await supabase.from('purchase_orders')
-    .select('id, po_number, file_name, file_path, created_at')
+    .select('id, po_number, file_name, file_path, created_at, review_status, review_note, reviewed_at')
     .eq('enquiry_id', enquiryId).order('created_at', { ascending: false });
   if (error) throw error;
-  return data.map(r => ({
-    id: r.id, poNumber: r.po_number, fileName: r.file_name, filePath: r.file_path,
-    createdAt: new Date(r.created_at).getTime(),
-  }));
+  return data.map(mapPo);
+}
+
+const mapPo = r => ({
+  id: r.id, enquiryId: r.enquiry_id, poNumber: r.po_number, fileName: r.file_name, filePath: r.file_path,
+  createdAt: new Date(r.created_at).getTime(), reviewStatus: r.review_status || 'received', reviewNote: r.review_note || '',
+  reviewedAt: r.reviewed_at ? new Date(r.reviewed_at).getTime() : null,
+});
+
+// All purchase orders of the signed-in customer (for searching by PO number).
+export async function listMyPos() {
+  const { data, error } = await supabase.from('purchase_orders')
+    .select('id, enquiry_id, po_number, file_name, file_path, created_at, review_status, review_note, reviewed_at').order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map(mapPo);
+}
+
+export async function reviewPo(poId, status, note = '') {
+  const { error } = await supabase.rpc('review_po', { p_po: String(poId), p_status: status, p_note: note });
+  if (error) throw new Error(error.message || 'Could not save the review.');
 }
 
 export async function uploadPo(enquiryId, file, poNumber) {
@@ -218,6 +234,17 @@ export async function invoiceSignedUrl(path, downloadName) {
 }
 
 
+export async function listEmailLog() {
+  const { data, error } = await supabase.from('email_log')
+    .select('id, enquiry_id, event, recipient, subject, status, error, created_at')
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  return data.map(r => ({
+    id: r.id, enquiryId: r.enquiry_id, event: r.event, to: r.recipient, subject: r.subject,
+    status: r.status, error: r.error || '', createdAt: new Date(r.created_at).getTime(),
+  }));
+}
+
 export async function confirmDelivery(enquiryId) {
   const { error } = await supabase.rpc('confirm_delivery', { p_enquiry: enquiryId });
   if (error) throw error;
@@ -246,4 +273,64 @@ export async function listFeedback() {
     enquiryId: r.enquiry_id, rating: r.rating, comment: r.comment || '',
     createdAt: new Date(r.created_at).getTime(),
   }));
+}
+// ---- "Details needed": questions from sales and replies from the customer ----
+const mapMsg = r => ({ id: r.id, enquiryId: r.enquiry_id, sender: r.sender, body: r.body, createdAt: new Date(r.created_at).getTime() });
+export async function listMyMessages() {
+  const { data, error } = await supabase.from('enquiry_messages').select('*').order('created_at', { ascending: true });
+  if (error) throw error;
+  return data.map(mapMsg);
+}
+export async function listMessagesFor(enquiryId) {
+  const { data, error } = await supabase.from('enquiry_messages').select('*').eq('enquiry_id', enquiryId).order('created_at', { ascending: true });
+  if (error) throw error;
+  return data.map(mapMsg);
+}
+export async function askForDetails(enquiryId, question) {
+  const { error } = await supabase.rpc('ask_for_details', { enquiry: enquiryId, question });
+  if (error) throw error;
+}
+export async function sendDetails(enquiryId, details) {
+  const { error } = await supabase.rpc('send_details', { enquiry: enquiryId, details });
+  if (error) throw error;
+}
+
+// ---- Confirmed quote terms, confirmed delivery date, preserved accepted quotation PDF ----
+export async function listQuoteTerms() {
+  const { data, error } = await supabase.from('quote_terms').select('quote_id, terms');
+  if (error) throw error;
+  return Object.fromEntries(data.map(r => [r.quote_id, r.terms]));
+}
+export async function setQuoteTerms(quoteId, enquiryId, terms) {
+  const { error } = await supabase.rpc('set_quote_terms', { p_quote: String(quoteId), p_enquiry: String(enquiryId), p_terms: terms });
+  if (error) throw new Error(error.message || 'Could not save the terms.');
+}
+export async function listDelivery() {
+  const { data, error } = await supabase.from('enquiry_delivery').select('enquiry_id, confirmed_date, note, updated_at');
+  if (error) throw error;
+  return Object.fromEntries(data.map(r => [r.enquiry_id, { date: r.confirmed_date, note: r.note || '', updatedAt: new Date(r.updated_at).getTime() }]));
+}
+export async function setConfirmedDelivery(enquiryId, date, note = '') {
+  const { error } = await supabase.rpc('set_confirmed_delivery', { p_enquiry: String(enquiryId), p_date: date || null, p_note: note });
+  if (error) throw new Error(error.message || 'Could not save the delivery date.');
+}
+export async function saveAcceptedQuotePdf(enquiryId, quoteId, blob) {
+  const { data: u } = await supabase.auth.getUser();
+  const uid = u?.user?.id;
+  if (!uid) throw new Error('Please log in.');
+  const path = `${uid}/${enquiryId}/${quoteId}.pdf`;
+  const { error: upErr } = await supabase.storage.from('accepted-quotes').upload(path, blob, { contentType: 'application/pdf', upsert: false });
+  if (upErr) throw new Error('Could not store the accepted quotation.');
+  const { error } = await supabase.from('accepted_quote_pdfs').insert({ quote_id: String(quoteId), enquiry_id: String(enquiryId), file_path: path });
+  if (error) throw new Error('Could not record the accepted quotation.');
+}
+export async function listAcceptedQuotePdfs() {
+  const { data, error } = await supabase.from('accepted_quote_pdfs').select('quote_id, enquiry_id, file_path, created_at');
+  if (error) throw error;
+  return Object.fromEntries(data.map(r => [r.quote_id, { path: r.file_path, at: new Date(r.created_at).getTime() }]));
+}
+export async function acceptedQuoteUrl(path, name) {
+  const { data, error } = await supabase.storage.from('accepted-quotes').createSignedUrl(path, 60, name ? { download: name } : undefined);
+  if (error) throw error;
+  return data.signedUrl;
 }

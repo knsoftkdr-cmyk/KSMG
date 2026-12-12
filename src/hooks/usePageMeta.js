@@ -8,7 +8,7 @@ const SITE_URL = 'https://www.example.com';
 export default function usePageMeta(title, desc) {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = `${title} | Prasanna Reddy Garments`;
+    document.title = `${title} | KSMG Global`;
     const m = document.querySelector('meta[name=description]');
     if (m && desc) m.content = desc;
 
